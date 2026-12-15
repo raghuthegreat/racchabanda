@@ -3,9 +3,11 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { STICKERS, sticker, isSticker, countStickers } from '../lib/stickers.js'
 
-test('the eight agreed stickers, in order', () => {
-  assert.deepEqual(STICKERS.map((s) => s.code), ['keka', 'super', 'hahha', 'ayyo', 'auna', 'baboy', 'dandam', 'adirindi'])
-  assert.deepEqual(STICKERS.map((s) => s.label), ['కేక', 'సూపర్', 'హహ్హా', 'అయ్యో', 'ఔనా?', 'బాబోయ్', 'దండం', 'అదిరింది'])
+test('the agreed stickers, in order: the first eight, then five more (#45, 2026-12-15)', () => {
+  assert.deepEqual(STICKERS.map((s) => s.code), ['keka', 'super', 'hahha', 'ayyo', 'auna', 'baboy', 'dandam', 'adirindi',
+                                                 'eela', 'muchhata', 'noruru', 'ma_vaipu', 'kottaga'])
+  assert.deepEqual(STICKERS.map((s) => s.label), ['కేక', 'సూపర్', 'హహ్హా', 'అయ్యో', 'ఔనా?', 'బాబోయ్', 'దండం', 'అదిరింది',
+                                                  'ఈల', 'ముచ్చటగా ఉంది', 'నోరూరుతోంది', 'మా వైపూ ఇంతే', 'కొత్తగా తెలిసింది'])
 })
 
 test('codes fit the database rule ^[a-z0-9_]{1,30}$ and are unique', () => {
