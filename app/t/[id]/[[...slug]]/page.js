@@ -94,7 +94,7 @@ export default async function ThreadPage({ params }) {
         <ChatBar thread={thread} messages={posts.length + 1} people={people} />
         <div className="rb-chat-scroll">
           <Bubble kind="thread" threadId={thread.id} id={thread.id} authorName={thread.author_name} authorPic={thread.author_pic}
-                  title={thread.title} body={thread.body} photos={thread.photos}
+                  title={thread.title} body={thread.body} photos={thread.photos} mentions={thread.mentions || []}
                   time={`${dayLabel(thread.created_at, now)}, ${clockTime(thread.created_at)}`} edited={!!thread.edited_at}
                   initialStickers={stickers} loggedIn={loggedIn} editable={mayEdit(thread)} deletable={mayDelete(thread, true)}>
             {(thread.word || thread.region || thread.source === 'instagram') && (
@@ -112,7 +112,7 @@ export default async function ThreadPage({ params }) {
                <Bubble key={item.post.id} threadId={thread.id} id={item.post.id} authorName={item.post.author_name} authorPic={item.post.author_pic}
                       body={item.post.body} photos={item.post.photos} time={item.time} edited={!!item.post.edited_at}
                       mine={item.mine} first={item.first} last={item.last} initialStickers={item.post.stickers} loggedIn={loggedIn}
-                      editable={mayEdit(item.post)} deletable={mayDelete(item.post, false)} quote={quoteOf(item.post, byId)} />]))}
+                      editable={mayEdit(item.post)} deletable={mayDelete(item.post, false)} quote={quoteOf(item.post, byId)} mentions={item.post.mentions || []} />]))}
           {posts.length === 0 && <p className="rb-chat-empty">ఇంకా ఎవరూ జవాబు చెప్పలేదు. మొదటి మాట మీదే!</p>}
           <PendingReplies knownIds={posts.map((p) => p.id)} />
           <div id="rb-chat-end" />

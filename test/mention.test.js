@@ -2,7 +2,7 @@
 // keeps the text as written ("@Sri Ram రెడ్డి గారూ") plus who was tagged ({id, name}).
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { MENTION_MAX, mentionIds, namedIn, keepMentions, addedMentions } from '../lib/mention.js'
+import { MENTION_MAX, mentionIds, namedIn, keepMentions, addedMentions, mentionQuery, insertMention, mentionParts, matchesName, mergePeople, PEOPLE_MAX, QUERY_MAX } from '../lib/mention.js'
 
 test('at most 5 tags a post', () => {
   assert.equal(MENTION_MAX, 5)
@@ -53,4 +53,57 @@ test('addedMentions: who is tagged now and was not before (an edit tells only th
   assert.deepEqual(addedMentions(before, after), [{ id: 'u3', name: 'రమ్య' }])
   assert.deepEqual(addedMentions(null, after), after)
   assert.deepEqual(addedMentions(after, before), [])
+})
+
+// ---------- typing a tag (step 3) ----------
+test('mentionQuery: the "@..." being typed at the cursor -> {start, q}; q may have spaces', () => {
+  assert.deepEqual(mentionQuery('@', 1), { start: 0, q: '' })
+  assert.deepEqual(mentionQuery('అడుగుదాం @రమ', 12), { start: 9, q: 'రమ' })
+  assert.deepEqual(mentionQuery('@sri ra', 7), { start: 0, q: 'sri ra' })
+  assert.deepEqual(mentionQuery('(@Ra', 4), { start: 1, q: 'Ra' }, 'after punctuation is fine')
+  assert.deepEqual(mentionQuery('@Ramu గారూ @La', 3), { start: 0, q: 'Ra' }, 'only up to the cursor')
+})
+
+test('mentionQuery: no tag being typed -> null', () => {
+  assert.equal(mentionQuery('ఏమీ లేదు', 4), null)
+  assert.equal(mentionQuery('mail@example', 12), null, 'an @ inside a word (an email address) is not a tag')
+  assert.equal(mentionQuery('@ 5 గంటలకు', 10), null, 'a space right after @ is not a tag')
+  assert.equal(mentionQuery('@Ramu\nఎలా', 9), null, 'a new line ends it')
+  assert.equal(mentionQuery('@' + 'r'.repeat(QUERY_MAX + 1), QUERY_MAX + 2), null, 'more than 30 characters ends it')
+  assert.equal(mentionQuery('@' + 'r'.repeat(QUERY_MAX), QUERY_MAX + 1)?.q.length, QUERY_MAX)
+})
+
+test('insertMention: the typed "@..." becomes "@<full name> ", cursor after it', () => {
+  assert.deepEqual(insertMention('అడుగుదాం @శ్రీ', 9, 14, 'Sri Ram రెడ్డి'), { text: 'అడుగుదాం @Sri Ram రెడ్డి ', caret: 25 })
+  assert.deepEqual(insertMention('@ra ఏమంటారు', 0, 3, 'Ravi'), { text: '@Ravi ఏమంటారు', caret: 6 }, 'no double space')
+})
+
+test('mentionParts: "@name" of each tag as its own part; longest names first; nothing else', () => {
+  const tags = [{ id: 'u3', name: 'Sri' }, { id: 'u2', name: 'Sri Ram రెడ్డి' }]
+  assert.deepEqual(mentionParts('@Sri Ram రెడ్డి గారూ, @Sri కూడా', tags), [
+    { text: '@Sri Ram రెడ్డి', mention: { id: 'u2', name: 'Sri Ram రెడ్డి' } },
+    { text: ' గారూ, ' },
+    { text: '@Sri', mention: { id: 'u3', name: 'Sri' } },
+    { text: ' కూడా' },
+  ])
+  assert.deepEqual(mentionParts('@Ramu', [{ id: 'u1', name: 'Ram' }]), [{ text: '@Ramu' }], 'part of a longer word stays text')
+  assert.deepEqual(mentionParts('plain', []), [{ text: 'plain' }])
+  assert.deepEqual(mentionParts('plain', undefined), [{ text: 'plain' }])
+})
+
+test('matchesName: contains what was typed, any case; nothing typed matches everyone', () => {
+  assert.equal(matchesName('Sri Ram రెడ్డి', 'RAM'), true)
+  assert.equal(matchesName('రమ్య', 'రమ'), true)
+  assert.equal(matchesName('Ramu', 'ర'), false)
+  assert.equal(matchesName('Ramu', ''), true)
+})
+
+test('mergePeople: lists in order, each person once, the excluded left out, at most 8', () => {
+  const a = [{ id: 'u1', name: 'A', pic: '' }, { id: 'u2', name: 'B', pic: '' }]
+  const b = [{ id: 'u2', name: 'B', pic: '' }, { id: 'u3', name: 'C', pic: '' }]
+  assert.deepEqual(mergePeople([a, b], ['u1']).map((p) => p.id), ['u2', 'u3'])
+  const many = Array.from({ length: 12 }, (_, i) => ({ id: `m${i}`, name: `M${i}`, pic: '' }))
+  assert.equal(PEOPLE_MAX, 8)
+  assert.equal(mergePeople([many], []).length, 8)
+  assert.deepEqual(mergePeople([[{ id: 'u9', name: 'X', pic: 'p', email: 'never' }]], []), [{ id: 'u9', name: 'X', pic: 'p' }])
 })

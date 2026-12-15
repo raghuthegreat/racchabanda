@@ -9,6 +9,7 @@ import { usePending } from './chat/Pending'
 import VideoTimes, { useVideoTimes } from './VideoTimes'
 import { useReplyTo } from './chat/ReplyTo'
 import Quote from './chat/Quote'
+import { useMentions } from './MentionPicker'
 
 // The chat's message bar, at the bottom of the conversation: 📷, a box that grows as you type
 // (Telugu typing: class "yc-text" and the అ / A switch .yt-toggle, from the site's
@@ -21,6 +22,8 @@ import Quote from './chat/Quote'
 // A YouTube link in the box brings its start / end fields under it (VideoTimes.js, #64).
 // Answering a reply (the ↩ beside its time, #66): its quote sits above the bar with ✕, goes with the
 // reply (replyTo), is kept through the login like the text, and comes back if sending fails.
+// Typing "@" lists people to tag (MentionPicker.js, #44; logged in only); the tags go with the
+// reply (mentions) and come back if sending fails.
 const MAX_LINES_PX = 140
 
 export default function ReplyBox({ threadId, loggedIn, photosOn = false }) {
@@ -40,6 +43,7 @@ export default function ReplyBox({ threadId, loggedIn, photosOn = false }) {
   // The Telugu typing script changes the box without React knowing: read it on every input,
   // key and paste
   const sync = () => { if (box.current) setText(box.current.value) }
+  const mention = useMentions({ box, threadId, enabled: loggedIn, onPicked: () => { grow(); sync() } })
 
   const grow = () => {
     const t = box.current
@@ -76,6 +80,7 @@ export default function ReplyBox({ threadId, loggedIn, photosOn = false }) {
     setError('')
     const sentPhotos = photos
     const sentQuote = quote
+    const sentMentions = mention.forText(body)
     const tmp = `p${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
     const toEnd = () => document.getElementById('rb-chat-end')?.scrollIntoView({ behavior: 'smooth', block: 'end' })
     box.current.value = ''
@@ -84,13 +89,17 @@ export default function ReplyBox({ threadId, loggedIn, photosOn = false }) {
     setText('')
     times.reset()
     replyTo?.clear()
+    mention.reset()
     if (pending) {
-      pending.add({ key: tmp, body, photos: sentPhotos, quote: sentQuote })
+      pending.add({ key: tmp, body, photos: sentPhotos, quote: sentQuote, mentions: sentMentions })
       requestAnimationFrame(toEnd)
     } else {
       setBusy(true)
     }
-    const r = await send('POST', '/posts', { threadId, body, photos: sentPhotos, ...(sentQuote ? { replyTo: sentQuote.id } : {}) })
+    const r = await send('POST', '/posts', {
+      threadId, body, photos: sentPhotos, ...(sentQuote ? { replyTo: sentQuote.id } : {}),
+      ...(sentMentions.length ? { mentions: sentMentions.map((m) => m.id) } : {}),
+    })
     setBusy(false)
     if (!r.ok) {
       pending?.drop(tmp)
@@ -98,6 +107,7 @@ export default function ReplyBox({ threadId, loggedIn, photosOn = false }) {
       if (box.current && !box.current.value.trim()) { box.current.value = body; setText(body); grow() }
       setPhotos((now) => (now.length ? now : sentPhotos))
       if (sentQuote && replyTo && !replyTo.quote) replyTo.answer(sentQuote)
+      if (sentMentions.length) mention.restore(sentMentions)
       setError(r.data.message || 'పంపలేకపోయాం')
       return
     }
@@ -115,6 +125,7 @@ export default function ReplyBox({ threadId, loggedIn, photosOn = false }) {
       {(photos.length > 0 || up.busy > 0) && <PhotoPreviews value={photos} onChange={setPhotos} busy={up.busy} />}
       {loggedIn && <VideoTimes text={text} times={times} />}
       {(error || up.error) && <span className="rb-error" role="alert">{error || up.error}</span>}
+      {mention.list}
       <div className="rb-bar">
         {up.fileInput}
         {canPhoto && (
@@ -125,7 +136,10 @@ export default function ReplyBox({ threadId, loggedIn, photosOn = false }) {
         <div className="rb-bar-field">
           <textarea id="rb-reply-body" name="body" ref={box} className="yc-text rb-bar-input" rows={1} maxLength={BODY_MAX}
                     placeholder="మీ మాట…" aria-label="మీ మాట"
-                    onInput={() => { grow(); sync() }} onKeyUp={sync} onPaste={() => setTimeout(sync, 0)} />
+                    aria-autocomplete="list" aria-expanded={mention.open}
+                    onInput={() => { grow(); sync(); mention.check() }} onKeyUp={() => { sync(); mention.check() }}
+                    onKeyDown={mention.onKeyDown} onClick={mention.check} onBlur={mention.close}
+                    onPaste={() => setTimeout(sync, 0)} />
           <span className="yt-toggle"></span>
         </div>
         {loggedIn ? (

@@ -19,7 +19,7 @@ import { STICKERS } from '@/lib/stickers'
 //   first: starts a run from one person (name and avatar show); last: ends it (the bubble's tail)
 export default function Bubble({
   kind = 'post', threadId, id, authorName, authorPic, body, title = '', photos, time, edited, mine = false,
-  first = true, last = true, initialStickers, loggedIn, editable = false, deletable = false, quote = null, children,
+  first = true, last = true, initialStickers, loggedIn, editable = false, deletable = false, quote = null, mentions = [], children,
 }) {
   const replyTo = useReplyTo()
   const canAnswer = kind === 'post' && !!replyTo
@@ -89,7 +89,7 @@ export default function Bubble({
           </div>
           {editing ? <EditForm kind="thread" id={id} title={title} body={body} onDone={() => setEditing(false)} /> : (
             <>
-              {body && <PostText text={body} />}
+              {body && <PostText text={body} mentions={mentions} />}
               <PhotoGrid photos={photos} />
             </>
           )}
@@ -111,7 +111,7 @@ export default function Bubble({
             <>
               <Quote quote={quote} />
               <PhotoGrid photos={photos} />
-              {body && <PostText text={body} />}
+              {body && <PostText text={body} mentions={mentions} />}
             </>
           )}
           {stamp}

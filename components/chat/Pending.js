@@ -35,7 +35,7 @@ export function PendingReplies({ knownIds }) {
         <div className="rb-bubble">
           <Quote quote={p.quote} />
           <PhotoGrid photos={p.photos} />
-          {p.body && <PostText text={p.body} />}
+          {p.body && <PostText text={p.body} mentions={p.mentions} />}
           <span className="rb-stamp">{p.id ? 'పంపాం' : 'పంపుతోంది…'}</span>
         </div>
       </div>

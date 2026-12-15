@@ -40,3 +40,9 @@ test('addPending: a quoting reply keeps its quote while it is sent (#66); none -
   assert.deepEqual(addPending([], { ...A, quote })[0].quote, quote)
   assert.equal(addPending([], A)[0].quote, null)
 })
+
+test('addPending: a reply with tags keeps them while it is sent (#44), so @names link at once; none -> []', () => {
+  const mentions = [{ id: 'u4', name: 'రమ్య' }]
+  assert.deepEqual(addPending([], { ...A, mentions })[0].mentions, mentions)
+  assert.deepEqual(addPending([], A)[0].mentions, [])
+})

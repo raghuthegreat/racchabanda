@@ -1,7 +1,7 @@
 // node --test: talking to the yaasalu site (lib/site.js) with a fake fetch
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { getMe, notifyReply, siteUrl, deletePhotos, peopleByIds } from '../lib/site.js'
+import { getMe, notifyReply, siteUrl, deletePhotos, peopleByIds, searchPeople } from '../lib/site.js'
 
 const LOGGED_OUT = { user: null, unseen: 0 }
 
@@ -106,4 +106,17 @@ test('peopleByIds: no ids -> [] without asking; no token, site down, an error or
   assert.equal(await peopleByIds(['a'], { fetch: fakeFetch(new Error('down')), env }), null)
   assert.equal(await peopleByIds(['a'], { fetch: fakeFetch({ status: 500, body: {} }), env }), null)
   assert.equal(await peopleByIds(['a'], { fetch: fakeFetch({ status: 200, body: { people: 'x' } }), env }), null)
+})
+
+test('searchPeople asks /api/forum/people with {q, word, exclude}; any failure -> [] (never throws)', async () => {
+  const people = [{ id: 'u5', name: 'Ravi', pic: '' }]
+  const fetch = fakeFetch({ status: 200, body: { people } })
+  const env = { SITE_API_URL: 'https://s.test', FORUM_TOKEN: 'tok' }
+  assert.deepEqual(await searchPeople({ q: 'ra', word: 'బేగ', exclude: ['u1'] }, { fetch, env }), people)
+  assert.equal(fetch.calls[0].url, 'https://s.test/api/forum/people')
+  assert.equal(fetch.calls[0].opts.headers['X-Forum-Token'], 'tok')
+  assert.deepEqual(JSON.parse(fetch.calls[0].opts.body), { q: 'ra', word: 'బేగ', exclude: ['u1'] })
+  assert.deepEqual(await searchPeople({ q: 'ra' }, { fetch: fakeFetch(new Error('down')), env }), [])
+  assert.deepEqual(await searchPeople({ q: 'ra' }, { fetch: fakeFetch({ status: 500, body: {} }), env }), [])
+  assert.deepEqual(await searchPeople({ q: 'ra' }, { fetch, env: {} }), [])
 })
