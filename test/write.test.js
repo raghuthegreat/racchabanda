@@ -454,3 +454,148 @@ test('createReply: the quoted reply is looked up alongside the thread, the limit
   const firstGot = events.findIndex((e) => e.startsWith('got'))
   assert.ok(events.slice(0, firstGot).includes('ask getPost'), events.join(', '))
 })
+
+// ---------- tags (@, #44) ----------
+// people(ids) stands in for the site's /api/forum/people: who those ids really are
+const SITE_PEOPLE = { u2: 'రఘు', u3: 'Sri Ram రెడ్డి', u4: 'రమ్య', u5: 'Ravi', u6: 'Lakshmi', u7: 'Raju', u8: 'Kumar' }
+function sitePeople() {
+  const asked = []
+  const fn = async (ids) => { asked.push(ids); return ids.filter((id) => SITE_PEOPLE[id]).map((id) => ({ id, name: SITE_PEOPLE[id], pic: '' })) }
+  fn.asked = asked
+  return fn
+}
+const recorder = () => { const told = []; const fn = async (x) => { told.push(x) }; fn.told = told; return fn }
+
+test('createThread: tagged people are saved ({id, name} from the site) and told, kind forum_mention', async () => {
+  const s = memStore()
+  const people = sitePeople()
+  const notify = recorder()
+  const r = await createThread(s, ME, { title: 'బేగ అంటే?', body: '@Sri Ram రెడ్డి గారూ, @రమ్య మీ వైపు ఎలా?', mentions: ['u3', 'u4'] }, NOW, { people, notify })
+  assert.equal(r.status, 201)
+  const t = s.threads[0]
+  assert.deepEqual(t.mentions, [{ id: 'u3', name: 'Sri Ram రెడ్డి' }, { id: 'u4', name: 'రమ్య' }])
+  assert.deepEqual(people.asked, [['u3', 'u4']])
+  assert.equal(notify.told.length, 1)
+  assert.deepEqual(notify.told[0], { kind: 'forum_mention', to: ['u3', 'u4'], actor: 'u1', thread: { id: t.id, title: 'బేగ అంటే?' }, body: '@Sri Ram రెడ్డి గారూ, @రమ్య మీ వైపు ఎలా?' })
+})
+
+test('createThread: no tags -> the site is not asked, nobody told, mentions []', async () => {
+  const s = memStore()
+  const people = sitePeople()
+  const notify = recorder()
+  await createThread(s, ME, { title: 'ఒక ప్రశ్న', body: '@ ఎవరైనా' }, NOW, { people, notify })
+  assert.deepEqual(s.threads[0].mentions, [])
+  assert.equal(people.asked.length, 0)
+  assert.equal(notify.told.length, 0)
+})
+
+test('createThread: a tag whose name is not in the text, yourself, or someone the site does not know is dropped', async () => {
+  const s = memStore()
+  const notify = recorder()
+  await createThread(s, ME, { title: 't', body: '@రమ్య @సీత @Ghost', mentions: ['u4', 'u1', 'u3', 'u99'] }, NOW, { people: sitePeople(), notify })
+  assert.deepEqual(s.threads[0].mentions, [{ id: 'u4', name: 'రమ్య' }])
+  assert.deepEqual(notify.told[0].to, ['u4'])
+})
+
+test('createThread: more than 5 tags -> 400, nothing saved, nobody told', async () => {
+  const s = memStore()
+  const notify = recorder()
+  const r = await createThread(s, ME, { title: 't', body: 'x', mentions: ['u2', 'u3', 'u4', 'u5', 'u6', 'u7'] }, NOW, { people: sitePeople(), notify })
+  assert.equal(r.status, 400)
+  assert.equal(s.threads.length, 0)
+  assert.equal(notify.told.length, 0)
+})
+
+test('createThread: the site cannot say who they are (down) -> the thread is saved without tags', async () => {
+  const s = memStore()
+  const notify = recorder()
+  const r = await createThread(s, ME, { title: 't', body: '@రమ్య', mentions: ['u4'] }, NOW, { people: async () => null, notify })
+  assert.equal(r.status, 201)
+  assert.deepEqual(s.threads[0].mentions, [])
+  assert.equal(notify.told.length, 0)
+  const r2 = await createThread(s, ME, { title: 't2', body: '@రమ్య', mentions: ['u4'] }, NOW, { people: async () => { throw new Error('down') }, notify })
+  assert.equal(r2.status, 201)
+  assert.deepEqual(s.threads[1].mentions, [])
+})
+
+test('createReply: a tagged person outside the thread is told (forum_mention); the usual reply notice is unchanged', async () => {
+  const s = memStore()
+  const t = await s.insertThread({ title: 'బేగ అంటే?', author_id: 'u2' })
+  const notify = recorder()
+  await createReply(s, ME, { threadId: t.id, body: '@రమ్య ఏమంటారు?', mentions: ['u4'] }, { now: NOW, notify, people: sitePeople() })
+  assert.deepEqual(s.posts[0].mentions, [{ id: 'u4', name: 'రమ్య' }])
+  const reply = notify.told.find((x) => !x.kind)
+  const tag = notify.told.find((x) => x.kind === 'forum_mention')
+  assert.deepEqual(reply.to, ['u2'])
+  assert.deepEqual(tag, { kind: 'forum_mention', to: ['u4'], actor: 'u1', thread: { id: t.id, title: 'బేగ అంటే?' }, body: '@రమ్య ఏమంటారు?' })
+})
+
+test('createReply: someone both tagged and in the thread gets one notice, the tag', async () => {
+  const s = memStore()
+  const t = await s.insertThread({ title: 't', author_id: 'u2' })
+  await s.insertPost({ thread_id: t.id, author_id: 'u5', body: 'earlier' })
+  const notify = recorder()
+  await createReply(s, ME, { threadId: t.id, body: '@రఘు గారూ', mentions: ['u2'] }, { now: NOW, notify, people: sitePeople() })
+  assert.deepEqual(notify.told.find((x) => !x.kind).to, ['u5'])
+  assert.deepEqual(notify.told.find((x) => x.kind === 'forum_mention').to, ['u2'])
+})
+
+test('createReply: tagging only people already in the thread -> no empty reply notice', async () => {
+  const s = memStore()
+  const t = await s.insertThread({ title: 't', author_id: 'u2' })
+  const notify = recorder()
+  await createReply(s, ME, { threadId: t.id, body: '@రఘు', mentions: ['u2'] }, { now: NOW, notify, people: sitePeople() })
+  assert.equal(notify.told.length, 1)
+  assert.equal(notify.told[0].kind, 'forum_mention')
+})
+
+test('createReply: no tags -> mentions [] and the site is not asked', async () => {
+  const s = memStore()
+  const t = await s.insertThread({ title: 't', author_id: 'u2' })
+  const people = sitePeople()
+  await createReply(s, ME, { threadId: t.id, body: 'x' }, { now: NOW, notify: recorder(), people })
+  assert.deepEqual(s.posts[0].mentions, [])
+  assert.equal(people.asked.length, 0)
+})
+
+test('createReply: more than 5 tags -> 400, nothing saved', async () => {
+  const s = memStore()
+  const t = await s.insertThread({ title: 't', author_id: 'u2' })
+  const r = await createReply(s, ME, { threadId: t.id, body: 'x', mentions: ['u2', 'u3', 'u4', 'u5', 'u6', 'u7'] }, { now: NOW, notify: recorder(), people: sitePeople() })
+  assert.equal(r.status, 400)
+  assert.equal(s.posts.length, 0)
+})
+
+test('editReply: only people newly tagged are told; the saved tags follow the new text', async () => {
+  const s = memStore()
+  const t = await s.insertThread({ title: 'బేగ అంటే?', author_id: 'u2' })
+  const p = await s.insertPost({ thread_id: t.id, author_id: 'u1', body: '@రమ్య', mentions: [{ id: 'u4', name: 'రమ్య' }], created_at: ago(3600) })
+  const notify = recorder()
+  const r = await editReply(s, ME, { postId: p.id, body: '@రమ్య @Ravi కూడా', mentions: ['u4', 'u5'] }, NOW, { notify, people: sitePeople() })
+  assert.equal(r.status, 200)
+  assert.deepEqual(s.posts[0].mentions, [{ id: 'u4', name: 'రమ్య' }, { id: 'u5', name: 'Ravi' }])
+  assert.deepEqual(notify.told, [{ kind: 'forum_mention', to: ['u5'], actor: 'u1', thread: { id: t.id, title: 'బేగ అంటే?' }, body: '@రమ్య @Ravi కూడా' }])
+  await editReply(s, ME, { postId: p.id, body: 'ఎవరినీ కాదు', mentions: [] }, NOW, { notify, people: sitePeople() })
+  assert.deepEqual(s.posts[0].mentions, [])
+  assert.equal(notify.told.length, 1, 'removing tags tells nobody')
+})
+
+test('editReply: without mentions in the request, the tags still in the text are kept (nobody new told)', async () => {
+  const s = memStore()
+  const t = await s.insertThread({ title: 't', author_id: 'u2' })
+  const p = await s.insertPost({ thread_id: t.id, author_id: 'u1', body: '@రమ్య', mentions: [{ id: 'u4', name: 'రమ్య' }], created_at: ago(60) })
+  const notify = recorder()
+  await editReply(s, ME, { postId: p.id, body: '@రమ్య గారూ' }, NOW, { notify, people: sitePeople() })
+  assert.deepEqual(s.posts[0].mentions, [{ id: 'u4', name: 'రమ్య' }])
+  assert.equal(notify.told.length, 0)
+})
+
+test('editThread: only people newly tagged are told', async () => {
+  const s = memStore()
+  const t = await s.insertThread({ title: 'బేగ', body: '@రమ్య', author_id: 'u1', mentions: [{ id: 'u4', name: 'రమ్య' }], created_at: ago(60) })
+  const notify = recorder()
+  const r = await editThread(s, ME, { threadId: t.id, title: 'బేగ అంటే?', body: '@రమ్య @రఘు', mentions: ['u4', 'u2'] }, NOW, { notify, people: sitePeople() })
+  assert.equal(r.status, 200)
+  assert.deepEqual(s.threads[0].mentions, [{ id: 'u4', name: 'రమ్య' }, { id: 'u2', name: 'రఘు' }])
+  assert.deepEqual(notify.told, [{ kind: 'forum_mention', to: ['u2'], actor: 'u1', thread: { id: t.id, title: 'బేగ అంటే?' }, body: '@రమ్య @రఘు' }])
+})
