@@ -5,6 +5,7 @@ import Header from '@/components/Header'
 import Footer from '@/components/Footer'
 import LoginPopup from '@/components/LoginPopup'
 import { currentMe } from '@/lib/me'
+import { siteCardUrl } from '@/lib/ogimage'
 
 // The forum wears the dictionary's brand: its header and footer are the site's own markup,
 // styled by the site's files (Bootstrap 5.1, Font Awesome, /Static/css/site.css and brand.css,
@@ -16,7 +17,9 @@ export const metadata = {
   metadataBase: new URL('https://www.yaasalu.com'),
   title: 'రచ్చబండ · యాసలు',
   description: 'ఊరంతా కూర్చుని మాట్లాడుకునే చోటు: తెలుగు పదాలు, ఊరి మాటల గురించి చర్చలు. Racchabanda, the Yaasalu forum.',
-  openGraph: { siteName: 'యాసలు | Yaasalu', locale: 'te_IN', type: 'website' },
+  // The site's general card (#29) on the list and other pages; a thread has its own (#41 step 4)
+  openGraph: { siteName: 'యాసలు | Yaasalu', locale: 'te_IN', type: 'website', images: [{ url: siteCardUrl(), width: 1200, height: 630 }] },
+  twitter: { card: 'summary_large_image', images: [siteCardUrl()] },
 }
 
 // Every page knows who is looking (the header, reply boxes), so pages are rendered per request

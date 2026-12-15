@@ -17,6 +17,7 @@ import { threadPath } from '@/lib/text'
 import { chatItems, clockTime, dayLabel } from '@/lib/chat'
 import { DELETE_WINDOW_MS, EDIT_WINDOW_MS } from '@/lib/write'
 import { photoBase } from '@/lib/photos'
+import { threadImageUrl } from '@/lib/ogimage'
 
 // A thread as a chat: /racchabanda/t/<id>/<slug>. Any other slug (or none: the word page links
 // /t/<id>) redirects to the thread's own address, so each thread has one URL.
@@ -43,11 +44,14 @@ export async function generateMetadata({ params }) {
   if (!data) return {}
   const { thread } = data
   const path = `/racchabanda${threadPath(thread)}`
+  const image = { url: threadImageUrl(thread), width: 1200, height: 630, alt: thread.title }
   return {
     title: `${thread.title} · రచ్చబండ`,
     description: (thread.body || thread.title).replace(/\s+/g, ' ').slice(0, 160),
     alternates: { canonical: path },
-    openGraph: { title: thread.title, url: path, type: 'article' },
+    // The preview picture is drawn by the site from the title, word and region (#41 step 4)
+    openGraph: { title: thread.title, url: path, type: 'article', siteName: 'యాసలు | Yaasalu', locale: 'te_IN', images: [image] },
+    twitter: { card: 'summary_large_image', images: [image.url] },
   }
 }
 
