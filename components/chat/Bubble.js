@@ -6,17 +6,23 @@ import PhotoGrid from '@/components/PhotoGrid'
 import StickerChip from '@/components/StickerChip'
 import DeleteButton from '@/components/DeleteButton'
 import EditForm from './EditForm'
+import Quote from './Quote'
+import { useReplyTo } from './ReplyTo'
+import { quoteSnippet } from '@/lib/quote'
 import useStickers from './useStickers'
 import { STICKERS } from '@/lib/stickers'
 
 // One message of the chat: the topic (kind="thread", a pinned card at the top) or a reply
 // (kind="post", a bubble: others' on the left, yours on the right). Tapping it opens the tray:
-// the 8 stickers, and సవరించండి / తీసేయండి where allowed. Reactions sit under its edge.
+// the 8 stickers, జవాబు (quote-reply, replies only, #66), and సవరించండి / తీసేయండి where
+// allowed. Reactions sit under its edge. quote: what this reply answers (lib/quote.js), shown above its text.
 //   first: starts a run from one person (name and avatar show); last: ends it (the bubble's tail)
 export default function Bubble({
   kind = 'post', threadId, id, authorName, authorPic, body, title = '', photos, time, edited, mine = false,
-  first = true, last = true, initialStickers, loggedIn, editable = false, deletable = false, children,
+  first = true, last = true, initialStickers, loggedIn, editable = false, deletable = false, quote = null, children,
 }) {
+  const replyTo = useReplyTo()
+  const canAnswer = kind === 'post' && !!replyTo
   const [open, setOpen] = useState(false)
   const [editing, setEditing] = useState(false)
   const s = useStickers({ threadId, postId: kind === 'thread' ? null : id, initial: initialStickers, loggedIn })
@@ -31,8 +37,14 @@ export default function Bubble({
           </button>
         ))}
       </div>
-      {(editable || deletable) && (
+      {(canAnswer || editable || deletable) && (
         <div className="rb-tray-actions">
+          {canAnswer && (
+            <button type="button" className="rb-edit" onClick={() => {
+              replyTo.answer({ id, author: authorName || 'ఎవరో', text: quoteSnippet(body), photo: !!(photos && photos.length), deleted: false })
+              setOpen(false)
+            }}><i className="fas fa-reply" aria-hidden="true"></i> జవాబు</button>
+          )}
           {editable && <button type="button" className="rb-edit" onClick={() => { setEditing(true); setOpen(false) }}><i className="far fa-edit" aria-hidden="true"></i> సవరించండి</button>}
           {deletable && <DeleteButton what={kind === 'thread' ? 'thread' : 'post'} id={id} />}
         </div>
@@ -89,6 +101,7 @@ export default function Bubble({
           {!mine && first && <span className="rb-bubble-name">{authorName || 'ఎవరో'}</span>}
           {editing ? <EditForm kind="post" id={id} body={body} onDone={() => setEditing(false)} /> : (
             <>
+              <Quote quote={quote} />
               <PhotoGrid photos={photos} />
               {body && <PostText text={body} />}
             </>

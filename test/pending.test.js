@@ -34,3 +34,9 @@ test('dropPending: removes that one reply (a failed send)', () => {
   assert.deepEqual(dropPending(list, 'a').map((p) => p.key), ['b'])
   assert.deepEqual(dropPending(list, 'zz').map((p) => p.key), ['a', 'b'])
 })
+
+test('addPending: a quoting reply keeps its quote while it is sent (#66); none -> null', () => {
+  const quote = { id: 7, author: 'సీత', text: 'మా వైపు', photo: false, deleted: false }
+  assert.deepEqual(addPending([], { ...A, quote })[0].quote, quote)
+  assert.equal(addPending([], A)[0].quote, null)
+})

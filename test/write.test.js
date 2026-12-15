@@ -406,3 +406,51 @@ test('markRead: logged out 401; a missing thread 404; otherwise records it for t
   assert.equal((await markRead(s, ME, { threadId: t.id })).status, 200)
   assert.deepEqual(s.reads, [['u1', t.id]])
 })
+
+// ---------- quote-reply (#66) ----------
+test('createReply: quoting a reply in the same thread saves which one (reply_to)', async () => {
+  const s = memStore()
+  const t = await s.insertThread({ title: 'బేగ అంటే?', author_id: 'u2' })
+  const quoted = await s.insertPost({ thread_id: t.id, author_id: 'u3', body: 'మా వైపు త్వరగా అని' })
+  const r = await createReply(s, ME, { threadId: t.id, body: 'మా వైపు కూడా', replyTo: String(quoted.id) }, { now: NOW })
+  assert.equal(r.status, 201)
+  assert.equal(s.posts.at(-1).reply_to, quoted.id)
+})
+
+test('createReply: without a quote, reply_to is null', async () => {
+  const s = memStore()
+  const t = await s.insertThread({ title: 'x', author_id: 'u2' })
+  await createReply(s, ME, { threadId: t.id, body: 'x' }, { now: NOW })
+  assert.equal(s.posts.at(-1).reply_to ?? null, null)
+})
+
+test('createReply: a quote of another thread\'s reply, a made-up id or a deleted reply is dropped, and the reply is still saved', async () => {
+  const s = memStore()
+  const t = await s.insertThread({ title: 'ఇది', author_id: 'u2' })
+  const other = await s.insertThread({ title: 'అది', author_id: 'u2' })
+  const elsewhere = await s.insertPost({ thread_id: other.id, author_id: 'u3', body: 'వేరే చర్చలో' })
+  const gone = await s.insertPost({ thread_id: t.id, author_id: 'u3', body: 'తొలగించారు' })
+  await s.deletePost(gone.id)   // deleted while the quote was being typed
+  for (const replyTo of [elsewhere.id, 999, 'abc', '-1', '', null, { id: 1 }, gone.id]) {
+    const before = s.posts.length
+    const r = await createReply(s, ME, { threadId: t.id, body: 'జవాబు', replyTo }, { now: NOW })
+    assert.equal(r.status, 201, String(replyTo))
+    assert.equal(s.posts.length, before + 1, `saved: ${replyTo}`)
+    assert.equal(s.posts.at(-1).reply_to ?? null, null, `no quote: ${replyTo}`)
+    s.posts = s.posts.slice(0, -1)   // keep under the per-minute limit
+  }
+})
+
+test('createReply: the quoted reply is looked up alongside the thread, the limits and the repliers (one wait)', async () => {
+  const s = memStore()
+  const t = await s.insertThread({ title: 'x', author_id: 'u2' })
+  const quoted = await s.insertPost({ thread_id: t.id, author_id: 'u3', body: 'y' })
+  const events = []
+  for (const name of ['getThread', 'countSince', 'participants', 'getPost']) {
+    const real = s[name]
+    s[name] = async (...a) => { events.push(`ask ${name}`); await null; const out = await real(...a); events.push(`got ${name}`); return out }
+  }
+  await createReply(s, ME, { threadId: t.id, body: 'z', replyTo: quoted.id }, { now: NOW })
+  const firstGot = events.findIndex((e) => e.startsWith('got'))
+  assert.ok(events.slice(0, firstGot).includes('ask getPost'), events.join(', '))
+})

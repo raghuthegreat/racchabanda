@@ -7,6 +7,8 @@ import { saveDraft, takeDraft, replyDraftKey } from '@/lib/drafts'
 import { usePhotoUploads, PhotoPreviews } from './PhotoPicker'
 import { usePending } from './chat/Pending'
 import VideoTimes, { useVideoTimes } from './VideoTimes'
+import { useReplyTo } from './chat/ReplyTo'
+import Quote from './chat/Quote'
 
 // The chat's message bar, at the bottom of the conversation: 📷, a box that grows as you type
 // (Telugu typing: class "yc-text" and the అ / A switch .yt-toggle, from the site's
@@ -17,6 +19,8 @@ import VideoTimes, { useVideoTimes } from './VideoTimes'
 // clears; when the server has saved it the page refreshes and the real bubble takes its place.
 // If sending fails, the bubble goes and the text and photos come back to the box.
 // A YouTube link in the box brings its start / end fields under it (VideoTimes.js, #64).
+// Answering a reply (a bubble's జవాబు, #66): its quote sits above the bar with ✕, goes with the
+// reply (replyTo), is kept through the login like the text, and comes back if sending fails.
 const MAX_LINES_PX = 140
 
 export default function ReplyBox({ threadId, loggedIn, photosOn = false }) {
@@ -31,6 +35,8 @@ export default function ReplyBox({ threadId, loggedIn, photosOn = false }) {
   const key = replyDraftKey(threadId)
   const [text, setText] = useState('')   // what the box holds, for the video rows
   const times = useVideoTimes()
+  const replyTo = useReplyTo()
+  const quote = replyTo?.quote || null
   // The Telugu typing script changes the box without React knowing: read it on every input,
   // key and paste
   const sync = () => { if (box.current) setText(box.current.value) }
@@ -45,6 +51,7 @@ export default function ReplyBox({ threadId, loggedIn, photosOn = false }) {
   useEffect(() => {
     if (!loggedIn) return
     const draft = takeDraft(key)
+    if (draft && draft.quote && draft.quote.id && replyTo) replyTo.answer(draft.quote)
     if (draft && draft.body && box.current) {
       box.current.value = draft.body
       setText(draft.body)
@@ -57,7 +64,7 @@ export default function ReplyBox({ threadId, loggedIn, photosOn = false }) {
     e.preventDefault()
     let body = box.current.value.trim()
     if (!loggedIn) {
-      const keep = () => saveDraft(key, { body })
+      const keep = () => saveDraft(key, quote ? { body, quote } : { body })
       if (window.yLogin) window.yLogin('forum_reply', { onGo: keep })
       else { keep(); window.location.href = '/login' }
       return
@@ -68,6 +75,7 @@ export default function ReplyBox({ threadId, loggedIn, photosOn = false }) {
     body = timed.body
     setError('')
     const sentPhotos = photos
+    const sentQuote = quote
     const tmp = `p${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
     const toEnd = () => document.getElementById('rb-chat-end')?.scrollIntoView({ behavior: 'smooth', block: 'end' })
     box.current.value = ''
@@ -75,19 +83,21 @@ export default function ReplyBox({ threadId, loggedIn, photosOn = false }) {
     setPhotos([])
     setText('')
     times.reset()
+    replyTo?.clear()
     if (pending) {
-      pending.add({ key: tmp, body, photos: sentPhotos })
+      pending.add({ key: tmp, body, photos: sentPhotos, quote: sentQuote })
       requestAnimationFrame(toEnd)
     } else {
       setBusy(true)
     }
-    const r = await send('POST', '/posts', { threadId, body, photos: sentPhotos })
+    const r = await send('POST', '/posts', { threadId, body, photos: sentPhotos, ...(sentQuote ? { replyTo: sentQuote.id } : {}) })
     setBusy(false)
     if (!r.ok) {
       pending?.drop(tmp)
       // Back in the box, unless they have started typing something new meanwhile
       if (box.current && !box.current.value.trim()) { box.current.value = body; setText(body); grow() }
       setPhotos((now) => (now.length ? now : sentPhotos))
+      if (sentQuote && replyTo && !replyTo.quote) replyTo.answer(sentQuote)
       setError(r.data.message || 'పంపలేకపోయాం')
       return
     }
@@ -101,6 +111,7 @@ export default function ReplyBox({ threadId, loggedIn, photosOn = false }) {
   const canPhoto = loggedIn && photosOn && up.room > 0
   return (
     <form className="rb-composer" onSubmit={submit}>
+      {quote && <Quote quote={quote} onCancel={replyTo.clear} />}
       {(photos.length > 0 || up.busy > 0) && <PhotoPreviews value={photos} onChange={setPhotos} busy={up.busy} />}
       {loggedIn && <VideoTimes text={text} times={times} />}
       {(error || up.error) && <span className="rb-error" role="alert">{error || up.error}</span>}

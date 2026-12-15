@@ -374,3 +374,19 @@ textarea.rb-input { resize: vertical; line-height: 1.6; }
 .rb-video-replay-pill { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 44px; padding: 0.5rem 0.9rem; border-radius: 10px;
   background: var(--brand-leaf, #4A6B3A); font-weight: 600; white-space: nowrap; }
 .rb-video-replay:focus-visible .rb-video-replay-pill { outline: 2px solid #fff; outline-offset: 2px; }
+
+/* Quote-reply (#66): the quoted reply above a reply's text (a tap jumps to it), the same above
+   the message bar while answering (with ✕), and the quoted reply lighting up when jumped to */
+.rb-quote { display: flex; flex-direction: column; gap: 0.05rem; margin: 0.1rem 0 0.35rem; padding: 0.3rem 0.55rem;
+  border-left: 3px solid var(--brand-leaf, #4A6B3A); border-radius: 6px; background: rgba(0, 0, 0, 0.05);
+  color: inherit !important; text-decoration: none !important; font-size: 0.85rem; line-height: 1.4; }
+.rb-quote-who { font-weight: 700; color: var(--brand-leaf, #4A6B3A); }
+.rb-quote-text { color: var(--brand-muted); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.rb-quote-gone { font-style: italic; color: var(--brand-muted); border-left-color: var(--brand-line); }
+.rb-quote-bar { flex-direction: row; align-items: center; justify-content: space-between; gap: 0.5rem; margin: 0 0.2rem 0.4rem; }
+.rb-quote-body { display: flex; flex-direction: column; min-width: 0; }
+.rb-quote-cancel { flex-shrink: 0; min-width: 44px; min-height: 44px; border: 0; background: none; color: var(--brand-muted); font-size: 1rem; cursor: pointer; }
+@media (hover: hover) { a.rb-quote:hover { background: rgba(0, 0, 0, 0.09); } .rb-quote-cancel:hover { color: var(--brand-kumkuma); } }
+.rb-msg-flash .rb-bubble { animation: rb-flash 1.6s ease; }
+@keyframes rb-flash { 0%, 40% { box-shadow: 0 0 0 3px var(--brand-leaf, #4A6B3A); } 100% { box-shadow: 0 0 0 0 transparent; } }
+@media (prefers-reduced-motion: reduce) { .rb-msg-flash .rb-bubble { animation: none; outline: 3px solid var(--brand-leaf, #4A6B3A); } }
