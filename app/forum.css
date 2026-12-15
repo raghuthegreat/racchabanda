@@ -413,3 +413,17 @@ textarea.rb-input { resize: vertical; line-height: 1.6; }
 .rb-mention-close { position: absolute; top: 0.25rem; right: 0.25rem; min-width: 44px; min-height: 44px; border: 0;
   background: none; color: var(--brand-muted); font-size: 1rem; cursor: pointer; }
 .rb-mention-item:focus-visible, .rb-mention-close:focus-visible { outline: 2px solid var(--brand-leaf, #4A6B3A); outline-offset: -2px; }
+
+/* Share a thread (#67): a button at the end of the title bar; on desktop a small menu under it */
+.rb-share { position: relative; flex-shrink: 0; }
+.rb-share-btn { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: 0;
+  border-radius: 50%; background: none; color: var(--brand-ink); cursor: pointer; }
+@media (hover: hover) { .rb-share-btn:hover { background: rgba(0, 0, 0, 0.06); color: var(--brand-leaf, #4A6B3A); } }
+.rb-share-btn:focus-visible, .rb-share-item:focus-visible { outline: 2px solid var(--brand-leaf, #4A6B3A); outline-offset: 2px; }
+.rb-share-menu { position: absolute; right: 0; top: calc(100% + 4px); z-index: 20; display: flex; flex-direction: column;
+  min-width: 190px; padding: 0.3rem; background: var(--brand-surface, #fff); border: 1px solid var(--brand-line);
+  border-radius: 12px; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1); }
+.rb-share-item { display: flex; align-items: center; gap: 0.6rem; min-height: 44px; padding: 0 0.75rem; border: 0; border-radius: 8px;
+  background: none; color: var(--brand-ink) !important; font-size: 0.95rem; text-align: left; text-decoration: none; cursor: pointer; white-space: nowrap; }
+.rb-share-item .fa-whatsapp { color: #25D366; font-size: 1.15rem; }
+@media (hover: hover) { .rb-share-item:hover { background: rgba(74, 107, 58, 0.1); } }
