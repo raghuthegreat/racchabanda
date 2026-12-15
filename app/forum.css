@@ -390,3 +390,10 @@ textarea.rb-input { resize: vertical; line-height: 1.6; }
 .rb-msg-flash .rb-bubble { animation: rb-flash 1.6s ease; }
 @keyframes rb-flash { 0%, 40% { box-shadow: 0 0 0 3px var(--brand-leaf, #4A6B3A); } 100% { box-shadow: 0 0 0 0 transparent; } }
 @media (prefers-reduced-motion: reduce) { .rb-msg-flash .rb-bubble { animation: none; outline: 3px solid var(--brand-leaf, #4A6B3A); } }
+/* The ↩ beside a reply's time: quote it in the message bar. Small to look at, but its tap area
+   reaches 44px (the brand's minimum on phones) without moving the time line. */
+.rb-answer { position: relative; margin-left: 0.45rem; padding: 0 0.15rem; border: 0; background: none; color: var(--brand-muted);
+  font-size: 0.8rem; line-height: 1; vertical-align: baseline; cursor: pointer; }
+.rb-answer::before { content: ''; position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; transform: translate(-50%, -50%); }
+.rb-answer:focus-visible { outline: 2px solid var(--brand-leaf, #4A6B3A); outline-offset: 2px; border-radius: 4px; }
+@media (hover: hover) { .rb-answer:hover { color: var(--brand-leaf, #4A6B3A); } }

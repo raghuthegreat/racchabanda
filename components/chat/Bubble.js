@@ -23,6 +23,8 @@ export default function Bubble({
 }) {
   const replyTo = useReplyTo()
   const canAnswer = kind === 'post' && !!replyTo
+  // Quote this reply in the message bar (#66): the ↩ beside the time, or జవాబు in the tray
+  const answer = () => replyTo.answer({ id, author: authorName || 'ఎవరో', text: quoteSnippet(body), photo: !!(photos && photos.length), deleted: false })
   const [open, setOpen] = useState(false)
   const [editing, setEditing] = useState(false)
   const s = useStickers({ threadId, postId: kind === 'thread' ? null : id, initial: initialStickers, loggedIn })
@@ -40,10 +42,9 @@ export default function Bubble({
       {(canAnswer || editable || deletable) && (
         <div className="rb-tray-actions">
           {canAnswer && (
-            <button type="button" className="rb-edit" onClick={() => {
-              replyTo.answer({ id, author: authorName || 'ఎవరో', text: quoteSnippet(body), photo: !!(photos && photos.length), deleted: false })
-              setOpen(false)
-            }}><i className="fas fa-reply" aria-hidden="true"></i> జవాబు</button>
+            <button type="button" className="rb-edit" onClick={() => { answer(); setOpen(false) }}>
+              <i className="fas fa-reply" aria-hidden="true"></i> జవాబు
+            </button>
           )}
           {editable && <button type="button" className="rb-edit" onClick={() => { setEditing(true); setOpen(false) }}><i className="far fa-edit" aria-hidden="true"></i> సవరించండి</button>}
           {deletable && <DeleteButton what={kind === 'thread' ? 'thread' : 'post'} id={id} />}
@@ -62,7 +63,19 @@ export default function Bubble({
       ))}
     </div>
   )
-  const stamp = <span className="rb-stamp">{time}{edited && <span className="rb-edited"> · సవరించారు</span>}</span>
+  // The time line; on a reply also an always-visible ↩ that quotes it (a button, so a tap on it
+  // never opens the tray)
+  const stamp = (
+    <span className="rb-stamp">
+      {time}{edited && <span className="rb-edited"> · సవరించారు</span>}
+      {canAnswer && !editing && (
+        <button type="button" className="rb-answer" onClick={(e) => { e.stopPropagation(); answer() }}
+                aria-label={`${authorName || 'ఎవరో'} కి జవాబు`} title="జవాబు">
+          <i className="fas fa-reply" aria-hidden="true"></i>
+        </button>
+      )}
+    </span>
+  )
   // A tap on a link, photo or button inside does its own thing, not the tray
   const tap = (e) => {
     if (editing || (e && e.target.closest && e.target.closest('a, button, input, textarea, select'))) return
