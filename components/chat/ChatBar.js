@@ -1,8 +1,10 @@
 import Link from 'next/link'
 import Mark from '@/components/Mark'
+import ShareButton from '@/components/ShareButton'
 
 // The top of a conversation: on phones a compact bar instead of the site's header (← back to the
 // list, the mark, the title, how many messages and people); on desktop the open thread's title.
+// Both end with the share button (#67).
 export default function ChatBar({ thread, messages, people }) {
   return (
     <header className="rb-chatbar">
@@ -18,6 +20,7 @@ export default function ChatBar({ thread, messages, people }) {
           {thread.region && <> · <Link href={`/?region=${encodeURIComponent(thread.region)}`}>{thread.region}</Link></>}
         </span>
       </span>
+      <ShareButton thread={{ id: thread.id, title: thread.title }} />
     </header>
   )
 }
