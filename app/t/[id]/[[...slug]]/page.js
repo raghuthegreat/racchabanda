@@ -7,6 +7,8 @@ import ChatList from '@/components/chat/ChatList'
 import MarkRead from '@/components/chat/MarkRead'
 import Live from '@/components/chat/Live'
 import { PendingProvider, PendingReplies } from '@/components/chat/Pending'
+import { ReplyToProvider } from '@/components/chat/ReplyTo'
+import { quoteOf } from '@/lib/quote'
 import { getThread, listThreads, parseId } from '@/lib/forum'
 import { readDb, writeDb, livePublic } from '@/lib/db'
 import { unreadCounts } from '@/lib/reads'
@@ -74,6 +76,7 @@ export default async function ThreadPage({ params }) {
   const mayDelete = (row, isThread) => !!me.user && (me.user.admin || (row.author_id === meId
     && age(row) <= DELETE_WINDOW_MS && (!isThread || thread.reply_count === 0)))
   const people = new Set([thread.author_id, ...posts.map((p) => p.author_id)]).size
+  const byId = new Map(posts.map((p) => [p.id, p]))   // for each reply's quote (#66)
 
   return (
     <div className="rb-chat-page">
@@ -86,6 +89,7 @@ export default async function ThreadPage({ params }) {
       </aside>
 
       <PendingProvider>
+      <ReplyToProvider>
       <section className="rb-chat" aria-label={thread.title}>
         <ChatBar thread={thread} messages={posts.length + 1} people={people} />
         <div className="rb-chat-scroll">
@@ -108,7 +112,7 @@ export default async function ThreadPage({ params }) {
                <Bubble key={item.post.id} threadId={thread.id} id={item.post.id} authorName={item.post.author_name} authorPic={item.post.author_pic}
                       body={item.post.body} photos={item.post.photos} time={item.time} edited={!!item.post.edited_at}
                       mine={item.mine} first={item.first} last={item.last} initialStickers={item.post.stickers} loggedIn={loggedIn}
-                      editable={mayEdit(item.post)} deletable={mayDelete(item.post, false)} />]))}
+                      editable={mayEdit(item.post)} deletable={mayDelete(item.post, false)} quote={quoteOf(item.post, byId)} />]))}
           {posts.length === 0 && <p className="rb-chat-empty">ఇంకా ఎవరూ జవాబు చెప్పలేదు. మొదటి మాట మీదే!</p>}
           <PendingReplies knownIds={posts.map((p) => p.id)} />
           <div id="rb-chat-end" />
@@ -118,6 +122,7 @@ export default async function ThreadPage({ params }) {
         {livePublic() && <Live {...livePublic()} threadId={thread.id} meId={meId}
                                postIds={posts.map((p) => p.id)} lastPostId={posts.at(-1)?.id ?? null} />}
       </section>
+      </ReplyToProvider>
       </PendingProvider>
     </div>
   )

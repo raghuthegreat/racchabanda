@@ -2,6 +2,7 @@
 import { createContext, useCallback, useContext, useMemo, useState } from 'react'
 import PostText from '@/components/PostText'
 import PhotoGrid from '@/components/PhotoGrid'
+import Quote from './Quote'
 import { addPending, markSent, dropPending, visiblePending } from '@/lib/pending'
 
 // Replies being sent: the message bar (ReplyBox) adds one the moment you tap send, and it shows
@@ -32,6 +33,7 @@ export function PendingReplies({ knownIds }) {
     <div className="rb-msg rb-msg-mine rb-msg-first rb-msg-last rb-msg-pending" key={p.key} aria-live="polite">
       <div className="rb-msg-col">
         <div className="rb-bubble">
+          <Quote quote={p.quote} />
           <PhotoGrid photos={p.photos} />
           {p.body && <PostText text={p.body} />}
           <span className="rb-stamp">{p.id ? 'పంపాం' : 'పంపుతోంది…'}</span>

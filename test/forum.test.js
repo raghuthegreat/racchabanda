@@ -114,6 +114,13 @@ test('getThread: the thread, its replies in order, stickers per post and on the 
   assert.deepEqual(out.posts.map((p) => p.stickers.map((s) => [s.code, s.n, s.mine])), [[], [['hahha', 2, true]]])
 })
 
+test('getThread: each reply comes with the reply it quotes (reply_to, #66)', async () => {
+  const db = fakeDb({ threads: { data: T(12), error: null } })
+  await getThread(db, 12)
+  const pq = db.queries.find((q) => q.table === 'posts')
+  assert.match(call(pq, 'select')[0][1], /(^|,)reply_to(,|$)/)
+})
+
 test('getThread: the thread, its replies and its stickers are asked for together', async () => {
   const db = fakeDb({ threads: { data: T(12), error: null } })
   await getThread(db, 12)
