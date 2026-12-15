@@ -1,7 +1,7 @@
 'use client'
 import { createContext, useCallback, useContext, useMemo, useState } from 'react'
 
-// Quote-reply (#66): which reply the message bar is answering. A bubble's tray sets it ("జవాబు"),
+// Quote-reply (#66): which reply the message bar is answering. The ↩ beside a reply sets it,
 // the message bar (ReplyBox) shows it with ✕ and sends its id with the reply. The quote is
 // {id, author, text, photo, deleted} (lib/quote.js).
 const ReplyTo = createContext(null)
@@ -18,7 +18,7 @@ export function ReplyToProvider({ children }) {
   return <ReplyTo.Provider value={value}>{children}</ReplyTo.Provider>
 }
 
-// null outside a provider (no జవాబు button, the message bar as before)
+// null outside a provider (no ↩, the message bar as before)
 export function useReplyTo() {
   return useContext(ReplyTo)
 }

@@ -19,7 +19,7 @@ import Quote from './chat/Quote'
 // clears; when the server has saved it the page refreshes and the real bubble takes its place.
 // If sending fails, the bubble goes and the text and photos come back to the box.
 // A YouTube link in the box brings its start / end fields under it (VideoTimes.js, #64).
-// Answering a reply (a bubble's జవాబు, #66): its quote sits above the bar with ✕, goes with the
+// Answering a reply (the ↩ beside its time, #66): its quote sits above the bar with ✕, goes with the
 // reply (replyTo), is kept through the login like the text, and comes back if sending fails.
 const MAX_LINES_PX = 140
 
