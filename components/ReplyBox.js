@@ -6,6 +6,7 @@ import { BODY_MAX } from '@/lib/text'
 import { saveDraft, takeDraft, replyDraftKey } from '@/lib/drafts'
 import { usePhotoUploads, PhotoPreviews } from './PhotoPicker'
 import { usePending } from './chat/Pending'
+import VideoTimes, { useVideoTimes } from './VideoTimes'
 
 // The chat's message bar, at the bottom of the conversation: 📷, a box that grows as you type
 // (Telugu typing: class "yc-text" and the అ / A switch .yt-toggle, from the site's
@@ -15,6 +16,7 @@ import { usePending } from './chat/Pending'
 // Sending: the reply shows at once at the end of the conversation (chat/Pending.js) and the box
 // clears; when the server has saved it the page refreshes and the real bubble takes its place.
 // If sending fails, the bubble goes and the text and photos come back to the box.
+// A YouTube link in the box brings its start / end fields under it (VideoTimes.js, #64).
 const MAX_LINES_PX = 140
 
 export default function ReplyBox({ threadId, loggedIn, photosOn = false }) {
@@ -27,6 +29,11 @@ export default function ReplyBox({ threadId, loggedIn, photosOn = false }) {
   const [uploading, setUploading] = useState(false)
   const up = usePhotoUploads({ value: photos, onChange: setPhotos, onBusy: setUploading })
   const key = replyDraftKey(threadId)
+  const [text, setText] = useState('')   // what the box holds, for the video rows
+  const times = useVideoTimes()
+  // The Telugu typing script changes the box without React knowing: read it on every input,
+  // key and paste
+  const sync = () => { if (box.current) setText(box.current.value) }
 
   const grow = () => {
     const t = box.current
@@ -40,6 +47,7 @@ export default function ReplyBox({ threadId, loggedIn, photosOn = false }) {
     const draft = takeDraft(key)
     if (draft && draft.body && box.current) {
       box.current.value = draft.body
+      setText(draft.body)
       grow()
       box.current.focus()
     }
@@ -47,7 +55,7 @@ export default function ReplyBox({ threadId, loggedIn, photosOn = false }) {
 
   async function submit(e) {
     e.preventDefault()
-    const body = box.current.value.trim()
+    let body = box.current.value.trim()
     if (!loggedIn) {
       const keep = () => saveDraft(key, { body })
       if (window.yLogin) window.yLogin('forum_reply', { onGo: keep })
@@ -55,6 +63,9 @@ export default function ReplyBox({ threadId, loggedIn, photosOn = false }) {
       return
     }
     if (!body && !photos.length) { box.current.focus(); return }
+    const timed = times.apply(body)
+    if (!timed.ok) { setError(timed.error); return }
+    body = timed.body
     setError('')
     const sentPhotos = photos
     const tmp = `p${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
@@ -62,6 +73,8 @@ export default function ReplyBox({ threadId, loggedIn, photosOn = false }) {
     box.current.value = ''
     grow()
     setPhotos([])
+    setText('')
+    times.reset()
     if (pending) {
       pending.add({ key: tmp, body, photos: sentPhotos })
       requestAnimationFrame(toEnd)
@@ -73,7 +86,7 @@ export default function ReplyBox({ threadId, loggedIn, photosOn = false }) {
     if (!r.ok) {
       pending?.drop(tmp)
       // Back in the box, unless they have started typing something new meanwhile
-      if (box.current && !box.current.value.trim()) { box.current.value = body; grow() }
+      if (box.current && !box.current.value.trim()) { box.current.value = body; setText(body); grow() }
       setPhotos((now) => (now.length ? now : sentPhotos))
       setError(r.data.message || 'పంపలేకపోయాం')
       return
@@ -89,6 +102,7 @@ export default function ReplyBox({ threadId, loggedIn, photosOn = false }) {
   return (
     <form className="rb-composer" onSubmit={submit}>
       {(photos.length > 0 || up.busy > 0) && <PhotoPreviews value={photos} onChange={setPhotos} busy={up.busy} />}
+      {loggedIn && <VideoTimes text={text} times={times} />}
       {(error || up.error) && <span className="rb-error" role="alert">{error || up.error}</span>}
       <div className="rb-bar">
         {up.fileInput}
@@ -99,7 +113,8 @@ export default function ReplyBox({ threadId, loggedIn, photosOn = false }) {
         )}
         <div className="rb-bar-field">
           <textarea id="rb-reply-body" name="body" ref={box} className="yc-text rb-bar-input" rows={1} maxLength={BODY_MAX}
-                    placeholder="మీ మాట…" aria-label="మీ మాట" onInput={grow} />
+                    placeholder="మీ మాట…" aria-label="మీ మాట"
+                    onInput={() => { grow(); sync() }} onKeyUp={sync} onPaste={() => setTimeout(sync, 0)} />
           <span className="yt-toggle"></span>
         </div>
         {loggedIn ? (

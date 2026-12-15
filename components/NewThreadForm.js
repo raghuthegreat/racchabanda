@@ -6,11 +6,13 @@ import { REGIONS, regionId, regionLabel } from '@/lib/regions'
 import { TITLE_MAX, BODY_MAX } from '@/lib/text'
 import { saveDraft, takeDraft, NEW_THREAD_DRAFT_KEY } from '@/lib/drafts'
 import PhotoPicker from './PhotoPicker'
+import VideoTimes, { useVideoTimes } from './VideoTimes'
 
 // Start a thread: a title, what you want to say, and optionally the word it is about (filled in
 // when coming from a word page) and a region. Text fields type Telugu like the site (yc-text).
 // Shown logged out too: the button opens the site's login pop-up, and all four fields are kept
 // (lib/drafts.js) and put back when they return from Google.
+// A YouTube link in the text brings its start / end fields under it (VideoTimes.js, #64).
 export default function NewThreadForm({ word = '', region = '', loggedIn, photosOn = false }) {
   const router = useRouter()
   const form = useRef(null)
@@ -18,6 +20,9 @@ export default function NewThreadForm({ word = '', region = '', loggedIn, photos
   const [error, setError] = useState('')
   const [photos, setPhotos] = useState([])
   const [uploading, setUploading] = useState(false)
+  const [text, setText] = useState('')   // the text box, for the video rows
+  const times = useVideoTimes()
+  const sync = () => { if (form.current) setText(form.current.elements.body.value) }
 
   useEffect(() => {
     if (!loggedIn) return
@@ -27,6 +32,7 @@ export default function NewThreadForm({ word = '', region = '', loggedIn, photos
     for (const name of ['title', 'body', 'word', 'region']) {
       if (typeof draft[name] === 'string' && draft[name]) f[name].value = draft[name]
     }
+    setText(f.body.value)
     f.title.focus()
   }, [loggedIn])
 
@@ -41,6 +47,9 @@ export default function NewThreadForm({ word = '', region = '', loggedIn, photos
       return
     }
     if (!input.title.trim()) { setError('శీర్షిక రాయండి'); return }
+    const timed = times.apply(input.body)
+    if (!timed.ok) { setError(timed.error); return }
+    input.body = timed.body
     setBusy(true); setError('')
     const r = await send('POST', '/threads', { ...input, photos })
     if (!r.ok) { setBusy(false); setError(r.data.message || 'సేవ్ కాలేదు'); return }
@@ -55,7 +64,10 @@ export default function NewThreadForm({ word = '', region = '', loggedIn, photos
 
       <label htmlFor="rb-body">మీ మాట</label>
       <textarea id="rb-body" name="body" className="yc-text rb-input" rows={6} maxLength={BODY_MAX}
-                placeholder="English అక్షరాలతో రాయండి, తెలుగులోకి మారుతుంది (amma → అమ్మ)" />
+                placeholder="English అక్షరాలతో రాయండి, తెలుగులోకి మారుతుంది (amma → అమ్మ)"
+                onInput={sync} onKeyUp={sync} onPaste={() => setTimeout(sync, 0)} />
+      <p className="rb-hint">YouTube లింక్ పెడితే ఇక్కడే చూడొచ్చు. పెద్ద వీడియో అయితే మొదలు, ముగింపు సమయాలు పెట్టండి.</p>
+      {loggedIn && <VideoTimes text={text} times={times} />}
 
       {loggedIn && photosOn && <PhotoPicker value={photos} onChange={setPhotos} onBusy={setUploading} />}
 
