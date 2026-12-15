@@ -1,5 +1,5 @@
 'use client'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { send } from '@/lib/client'
 import { REGIONS, regionId, regionLabel } from '@/lib/regions'
@@ -7,9 +7,11 @@ import { TITLE_MAX, BODY_MAX } from '@/lib/text'
 import { saveDraft, takeDraft, NEW_THREAD_DRAFT_KEY } from '@/lib/drafts'
 import PhotoPicker from './PhotoPicker'
 import VideoTimes, { useVideoTimes } from './VideoTimes'
+import { useMentions } from './MentionPicker'
 
 // Start a thread: a title, what you want to say, and optionally the word it is about (filled in
 // when coming from a word page) and a region. Text fields type Telugu like the site (yc-text).
+// Typing "@" in the text lists people to tag (MentionPicker.js, #44): the word's contributors first.
 // Shown logged out too: the button opens the site's login pop-up, and all four fields are kept
 // (lib/drafts.js) and put back when they return from Google.
 // A YouTube link in the text brings its start / end fields under it (VideoTimes.js, #64).
@@ -23,6 +25,9 @@ export default function NewThreadForm({ word = '', region = '', loggedIn, photos
   const [text, setText] = useState('')   // the text box, for the video rows
   const times = useVideoTimes()
   const sync = () => { if (form.current) setText(form.current.elements.body.value) }
+  const bodyBox = useRef(null)
+  const wordNow = useCallback(() => form.current?.elements.word.value || '', [])
+  const mention = useMentions({ box: bodyBox, word: wordNow, enabled: loggedIn, onPicked: sync })
 
   useEffect(() => {
     if (!loggedIn) return
@@ -51,7 +56,8 @@ export default function NewThreadForm({ word = '', region = '', loggedIn, photos
     if (!timed.ok) { setError(timed.error); return }
     input.body = timed.body
     setBusy(true); setError('')
-    const r = await send('POST', '/threads', { ...input, photos })
+    const tagged = mention.forText(input.body).map((m) => m.id)
+    const r = await send('POST', '/threads', { ...input, photos, ...(tagged.length ? { mentions: tagged } : {}) })
     if (!r.ok) { setBusy(false); setError(r.data.message || 'సేవ్ కాలేదు'); return }
     router.push(r.data.path)
   }
@@ -63,10 +69,14 @@ export default function NewThreadForm({ word = '', region = '', loggedIn, photos
              placeholder='ఉదా: "బేగా" అంటే మీ ఊర్లో ఏమిటి?' />
 
       <label htmlFor="rb-body">మీ మాట</label>
-      <textarea id="rb-body" name="body" className="yc-text rb-input" rows={6} maxLength={BODY_MAX}
+      <textarea id="rb-body" name="body" ref={bodyBox} className="yc-text rb-input" rows={6} maxLength={BODY_MAX}
                 placeholder="English అక్షరాలతో రాయండి, తెలుగులోకి మారుతుంది (amma → అమ్మ)"
-                onInput={sync} onKeyUp={sync} onPaste={() => setTimeout(sync, 0)} />
-      <p className="rb-hint">YouTube లింక్ పెడితే ఇక్కడే చూడొచ్చు. పెద్ద వీడియో అయితే మొదలు, ముగింపు సమయాలు పెట్టండి.</p>
+                aria-autocomplete="list" aria-expanded={mention.open}
+                onInput={() => { sync(); mention.check() }} onKeyUp={() => { sync(); mention.check() }}
+                onKeyDown={mention.onKeyDown} onClick={mention.check} onBlur={mention.close}
+                onPaste={() => setTimeout(sync, 0)} />
+      {mention.list}
+      <p className="rb-hint">ఎవరినైనా అడగాలంటే @ పెట్టి వారి పేరు ఎంచుకోండి. YouTube లింక్ పెడితే ఇక్కడే చూడొచ్చు. పెద్ద వీడియో అయితే మొదలు, ముగింపు సమయాలు పెట్టండి.</p>
       {loggedIn && <VideoTimes text={text} times={times} />}
 
       {loggedIn && photosOn && <PhotoPicker value={photos} onChange={setPhotos} onBusy={setUploading} />}

@@ -121,6 +121,13 @@ test('getThread: each reply comes with the reply it quotes (reply_to, #66)', asy
   assert.match(call(pq, 'select')[0][1], /(^|,)reply_to(,|$)/)
 })
 
+test('getThread: each reply comes with who it tags (mentions, #44)', async () => {
+  const db = fakeDb({ threads: { data: T(12), error: null } })
+  await getThread(db, 12)
+  const pq = db.queries.find((q) => q.table === 'posts')
+  assert.match(call(pq, 'select')[0][1], /(^|,)mentions(,|$)/)
+})
+
 test('getThread: the thread, its replies and its stickers are asked for together', async () => {
   const db = fakeDb({ threads: { data: T(12), error: null } })
   await getThread(db, 12)
