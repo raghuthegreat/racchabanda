@@ -1,12 +1,12 @@
 import Link from 'next/link'
 import { CHIP_REGIONS } from '@/lib/regions'
 
-// The stream's filters: అన్నీ, పదాలు (threads about a word), the four big regions. A region
-// outside the four (from a thread's chip) shows as its own chip while it is chosen.
+// The stream's filters: అన్నీ, then the four big regions in the site's menu order. A region
+// outside the four (from a thread's chip) shows as its own chip while it is chosen. The పదాలు
+// chip (threads about a word) was taken off 2026-12-15; an old ?words=1 link still filters.
 export default function Chips({ region, words }) {
   const chips = [
     { label: 'అన్నీ', href: '/', on: !region && !words },
-    { label: 'పదాలు', href: '/?words=1', on: !!words },
     ...CHIP_REGIONS.map((r) => ({ label: r, href: `/?region=${encodeURIComponent(r)}`, on: region === r })),
   ]
   if (region && !CHIP_REGIONS.includes(region)) {
