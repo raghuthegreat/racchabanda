@@ -2,8 +2,8 @@
 import { useCallback, useState } from 'react'
 import { postVideos, formatTime, cleanTimes, applyVideoTimes, thumbUrl } from '@/lib/video'
 
-// Start and end times for the YouTube videos in a text box (#64): while the text has a video
-// link, a row per video (at most VIDEO_MAX) under the box: its picture (also a preview: no picture,
+// Start and end times for the YouTube videos in a text box (#64): while the text has a YouTube
+// link (Instagram reels have no times, #76), a row per video (at most VIDEO_MAX) under the box: its picture (also a preview: no picture,
 // no video) and two optional fields, మొదలు and ముగింపు. Sending writes them into the link
 // (t= and end=, lib/video.js); a link whose fields were not touched is sent exactly as typed.
 //   const times = useVideoTimes()
@@ -18,7 +18,7 @@ export function useVideoTimes() {
   const reset = useCallback(() => setValues({}), [])
   const apply = useCallback((body) => {
     const changes = []
-    for (const v of postVideos(body)) {
+    for (const v of youtubeOnly(body)) {
       if (!values[v.id]) continue
       const c = cleanTimes(values[v.id].start, values[v.id].end)
       if (!c.ok) return { ok: false, error: c.error }
@@ -29,10 +29,13 @@ export function useVideoTimes() {
   return { values, set, reset, apply }
 }
 
+// The YouTube ones among the videos the post will show
+const youtubeOnly = (text) => postVideos(text).filter((v) => v.kind === 'youtube')
+
 const initial = (v) => ({ start: v.start ? formatTime(v.start) : '', end: v.end ? formatTime(v.end) : '' })
 
 export default function VideoTimes({ text, times }) {
-  const videos = postVideos(text)
+  const videos = youtubeOnly(text)
   if (!videos.length) return null
   return (
     <div className="rb-video-times-rows">
