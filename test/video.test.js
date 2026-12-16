@@ -2,7 +2,7 @@
 // times, the player's address, and the times the poster sets before sending
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { youtubeId, postVideos, parseTime, formatTime, cleanTimes, withTimes, applyVideoTimes, embedUrl, thumbUrl, playerEnded, VIDEO_MAX } from '../lib/video.js'
+import { youtubeId, instagramId, instagramEmbedUrl, postVideos, parseTime, formatTime, cleanTimes, withTimes, applyVideoTimes, embedUrl, thumbUrl, playerEnded, VIDEO_MAX } from '../lib/video.js'
 
 const ID = 'dQw4w9WgXcQ'   // any 11 characters of A-Z a-z 0-9 _ -
 
@@ -141,4 +141,56 @@ test('playerEnded: the player\'s message that the video stopped at its end', () 
 
 test('thumbUrl: the video\'s picture from YouTube\'s image server', () => {
   assert.equal(thumbUrl(ID), `https://i.ytimg.com/vi/${ID}/hqdefault.jpg`)
+})
+
+// Instagram reels and posts (#76)
+const IG = 'DAbC_12-xYz'   // Instagram's codes: letters, digits, _ and -
+
+test('instagramId finds the reel or post in every kind of Instagram address', () => {
+  for (const [href, path] of [
+    [`https://www.instagram.com/reel/${IG}/`, 'reel'],
+    [`https://www.instagram.com/reel/${IG}`, 'reel'],
+    [`https://instagram.com/reel/${IG}/`, 'reel'],
+    [`https://www.instagram.com/reel/${IG}/?igsh=MWx0c2Z4b2pvd2RxZw==`, 'reel'],   // the app's Share button
+    [`https://www.instagram.com/reels/${IG}/`, 'reel'],
+    [`https://m.instagram.com/reel/${IG}/`, 'reel'],
+    [`https://www.instagram.com/reel/${IG}/embed/`, 'reel'],
+    [`https://www.instagram.com/p/${IG}/`, 'p'],
+    [`https://www.instagram.com/p/${IG}/?utm_source=ig_web_copy_link&igsh=abc`, 'p'],
+    [`http://www.instagram.com/reel/${IG}/`, 'reel'],
+  ]) {
+    assert.deepEqual(instagramId(href), { kind: 'instagram', id: IG, path }, href)
+  }
+})
+
+test('instagramId ignores everything that is not one reel or post', () => {
+  for (const href of [
+    'https://www.instagram.com/', 'https://www.instagram.com/sharathnalla/', 'https://www.instagram.com/sharathnalla/reels/',
+    'https://www.instagram.com/stories/sharathnalla/3312345678901234567/', 'https://www.instagram.com/explore/tags/telugu/',
+    'https://www.instagram.com/reel/', `https://www.instagram.com/reel/${IG}/extra/bits`, 'https://www.instagram.com/reel/ab$cd/',
+    `https://instagram.com.evil.example/reel/${IG}/`, `https://notinstagram.com/reel/${IG}/`, `https://example.com/?u=https://www.instagram.com/reel/${IG}/`,
+    `javascript:alert(1)//www.instagram.com/reel/${IG}/`, `https://youtu.be/${ID}`, '', null, undefined, 'not a link',
+  ]) {
+    assert.equal(instagramId(href), null, String(href))
+  }
+})
+
+test('instagramEmbedUrl: Instagram\'s own player for the reel or post', () => {
+  assert.equal(instagramEmbedUrl({ id: IG, path: 'reel' }), `https://www.instagram.com/reel/${IG}/embed/`)
+  assert.equal(instagramEmbedUrl({ id: IG, path: 'p' }), `https://www.instagram.com/p/${IG}/embed/`)
+})
+
+test('postVideos: YouTube and Instagram together, at most VIDEO_MAX, in order, each marked with its kind', () => {
+  const reel = `https://www.instagram.com/reel/${IG}/?igsh=abc`
+  const text = `ఇది చూడండి ${reel} ఇంకా https://youtu.be/${ID} మళ్ళీ https://youtu.be/aaaaaaaaaaa`
+  const vids = postVideos(text)
+  assert.deepEqual(vids.map((v) => [v.kind, v.id]), [['instagram', IG], ['youtube', ID]], 'the third stays a link')
+  assert.equal(vids[0].href, reel)
+  assert.equal(vids[0].path, 'reel')
+  assert.equal(vids[1].start, null)
+})
+
+test('postVideos: the same reel twice counts once, whatever its tracking bits', () => {
+  const text = `https://www.instagram.com/reel/${IG}/?igsh=one మళ్ళీ https://instagram.com/reels/${IG} https://youtu.be/${ID}`
+  assert.deepEqual(postVideos(text).map((v) => v.id), [IG, ID])
 })

@@ -361,6 +361,14 @@ textarea.rb-input { resize: vertical; line-height: 1.6; }
 
 /* Start / end fields for the videos in a text box (components/VideoTimes.js) */
 .rb-hint { margin: -0.25rem 0 0.25rem; font-size: 0.85rem; color: var(--brand-muted); }
+/* Instagram (#76): Instagram's player has its header, the tall reel and a footer; without its
+   embed.js it can't size its frame, so a fixed tall frame */
+.rb-video-ig { aspect-ratio: auto; max-width: min(100%, 340px); height: 600px; background: #fff; border: 1px solid #dbdbdb; }
+.rb-video-ig-poster { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.8rem;
+  background: linear-gradient(45deg, #f58529, #dd2a7b 45%, #8134af 75%, #515bd4); color: #fff; }
+.rb-video-ig-poster .rb-video-play { position: static; transform: none; }
+.rb-video-ig-logo { font-size: 3rem; line-height: 1; }
+.rb-video-ig-label { font-size: 0.95rem; font-weight: 600; }
 .rb-video-times-rows { display: flex; flex-direction: column; gap: 0.4rem; padding: 0.3rem 0.2rem; }
 .rb-video-times-row { display: flex; align-items: flex-end; gap: 0.6rem; font-size: 0.85rem; color: var(--brand-muted); }
 .rb-video-times-row label { display: flex; flex-direction: column; gap: 0.15rem; }
