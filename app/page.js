@@ -12,6 +12,9 @@ import { currentMe } from '@/lib/me'
 // activity first, filtered by the chips (?words=1, ?region=X) or a word (?word=X, from a word
 // page), paged with ?page=N. Phones: the list, with a floating "కొత్త చర్చ". Desktop: the list on
 // the left, the రచ్చబండ welcome on the right until a thread is opened.
+// One address for the list, whatever chip, word or page is chosen (#41)
+export const metadata = { alternates: { canonical: '/racchabanda' } }
+
 export default async function Home({ searchParams }) {
   const sp = await searchParams
   const one = (v) => (Array.isArray(v) ? v[0] : v) || ''

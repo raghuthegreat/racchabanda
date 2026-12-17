@@ -18,6 +18,7 @@ import { chatItems, clockTime, dayLabel } from '@/lib/chat'
 import { DELETE_WINDOW_MS, EDIT_WINDOW_MS } from '@/lib/write'
 import { photoBase } from '@/lib/photos'
 import { threadImageUrl } from '@/lib/ogimage'
+import { threadJsonLd, jsonLdText } from '@/lib/seo'
 
 // A thread as a chat: /racchabanda/t/<id>/<slug>. Any other slug (or none: the word page links
 // /t/<id>) redirects to the thread's own address, so each thread has one URL.
@@ -84,6 +85,8 @@ export default async function ThreadPage({ params }) {
 
   return (
     <div className="rb-chat-page">
+      {/* What the thread is, for search engines (#41 step 2) */}
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdText(threadJsonLd(thread, posts)) }} />
       <aside className="rb-chat-side" aria-label="చర్చలు">
         <div className="rb-chat-side-head">
           <h2 className="rb-chat-side-title">రచ్చబండ</h2>
