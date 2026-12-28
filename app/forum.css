@@ -266,6 +266,13 @@ textarea.rb-input { resize: vertical; line-height: 1.6; }
 .rb-msg-mine.rb-msg-last .rb-bubble { border-bottom-right-radius: 4px; }
 .rb-bubble:focus-visible, .rb-topic-card:focus-visible { outline: 2px solid var(--brand-leaf); outline-offset: 2px; }
 .rb-bubble-name { display: block; font-size: 0.78rem; font-weight: 700; color: var(--brand-mud); margin-bottom: 0.1rem; }
+/* The author's name and photo are links to their profile (Bubble.js): the same look, a line on hover */
+a.rb-who, a.rb-bubble-name { font-weight: 700; color: var(--brand-mud); text-decoration: none; }
+a.rb-bubble-name { width: fit-content; }
+.rb-avatar-link { display: inline-flex; flex-shrink: 0; border-radius: 50%; }
+@media (hover: hover) {
+  a.rb-who:hover, a.rb-bubble-name:hover { text-decoration: underline; }
+}
 .rb-bubble .rb-text { font-size: 0.98rem; line-height: 1.55; }
 .rb-bubble .rb-photo-grid { margin: 0.1rem 0 0.35rem; max-width: 300px; }
 .rb-stamp { display: block; text-align: right; font-size: 0.7rem; color: var(--brand-muted); margin-top: 0.1rem; white-space: nowrap; }

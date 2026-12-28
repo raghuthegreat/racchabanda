@@ -1,6 +1,7 @@
 'use client'
 import { useState } from 'react'
 import Avatar from '@/components/shared/Avatar'
+import { profilePath } from '@/lib/text'
 import PostText from '@/components/PostText'
 import PhotoGrid from '@/components/PhotoGrid'
 import StickerChip from '@/components/StickerChip'
@@ -18,7 +19,7 @@ import { STICKERS } from '@/lib/stickers'
 // also has a ↩ beside its time that quotes it in the message bar (#66). quote: what this reply answers (lib/quote.js), shown above its text.
 //   first: starts a run from one person (name and avatar show); last: ends it (the bubble's tail)
 export default function Bubble({
-  kind = 'post', threadId, id, authorName, authorPic, body, title = '', photos, time, edited, mine = false,
+  kind = 'post', threadId, id, authorId, authorName, authorPic, body, title = '', photos, time, edited, mine = false,
   first = true, last = true, initialStickers, loggedIn, editable = false, deletable = false, quote = null, mentions = [], children,
 }) {
   const replyTo = useReplyTo()
@@ -76,15 +77,25 @@ export default function Bubble({
     if (editing || (e && e.target.closest && e.target.closest('a, button, input, textarea, select'))) return
     setOpen(!open)
   }
-  const keyTap = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tap() } }
+  // Keys on the bubble itself only: Enter on a link inside (the name, a tag) follows the link
+  const keyTap = (e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); tap() } }
+  // The author's name and photo open their profile (no id: the name alone, as before). The photo's
+  // link is skipped by the keyboard and screen readers: the name is the same link.
+  const profile = profilePath(authorId)
+  const who = authorName || 'ఎవరో'
+  const name = (className, Plain) => (profile ? <a className={className} href={profile}>{who}</a> : <Plain className={className}>{who}</Plain>)
+  const photo = (size) => {
+    const face = <Avatar name={authorName} pic={authorPic} size={size} />
+    return profile ? <a className="rb-avatar-link" href={profile} tabIndex={-1} aria-hidden="true">{face}</a> : face
+  }
 
   if (kind === 'thread') {
     return (
       <section className="rb-topic" id="topic">
         <div className="rb-topic-card" role="button" tabIndex={0} aria-expanded={open} onClick={tap} onKeyDown={keyTap}>
           <div className="rb-topic-head">
-            <Avatar name={authorName} pic={authorPic} size={30} />
-            <strong className="rb-who">{authorName || 'ఎవరో'}</strong>
+            {photo(30)}
+            {name('rb-who', 'strong')}
             <span className="rb-when">మొదలుపెట్టారు · {time}{edited && ' · సవరించారు'}</span>
           </div>
           {editing ? <EditForm kind="thread" id={id} title={title} body={body} onDone={() => setEditing(false)} /> : (
@@ -103,10 +114,10 @@ export default function Bubble({
 
   return (
     <div className={`rb-msg${mine ? ' rb-msg-mine' : ''}${first ? ' rb-msg-first' : ''}${last ? ' rb-msg-last' : ''}`} id={`post-${id}`}>
-      {!mine && (first ? <Avatar name={authorName} pic={authorPic} size={28} /> : <span className="rb-msg-gap" />)}
+      {!mine && (first ? photo(28) : <span className="rb-msg-gap" />)}
       <div className="rb-msg-col">
         <div className="rb-bubble" role="button" tabIndex={0} aria-expanded={open} onClick={tap} onKeyDown={keyTap}>
-          {!mine && first && <span className="rb-bubble-name">{authorName || 'ఎవరో'}</span>}
+          {!mine && first && name('rb-bubble-name', 'span')}
           {editing ? <EditForm kind="post" id={id} body={body} onDone={() => setEditing(false)} /> : (
             <>
               <Quote quote={quote} />

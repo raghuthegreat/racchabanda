@@ -1,7 +1,7 @@
 // node --test: thread links, the title/body rules and Telugu "time ago" (lib/text.js)
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { slugify, threadPath, cleanTitle, cleanBody, timeAgo, TITLE_MAX, BODY_MAX } from '../lib/text.js'
+import { slugify, threadPath, profilePath, cleanTitle, cleanBody, timeAgo, TITLE_MAX, BODY_MAX } from '../lib/text.js'
 
 test('slugify writes Telugu in English letters (lib/roman.js) and joins the words with -', () => {
   assert.equal(slugify('"బొక్క" అంటే మా ఊర్లో రంధ్రం కాదు, తిట్టు!'), 'bokka-ante-ma-urlo-randhram-kadu')
@@ -70,4 +70,13 @@ test('linkParts: web addresses become links, everything else stays text (never H
   assert.deepEqual(linkParts('a <b>bold</b> javascript:alert(1)'), [{ text: 'a <b>bold</b> javascript:alert(1)' }])
   assert.deepEqual(linkParts('(http://x.test/a).'), [{ text: '(' }, { href: 'http://x.test/a', text: 'http://x.test/a' }, { text: ').' }])
   assert.deepEqual(linkParts(''), [])
+})
+
+test('profilePath: the site page of a person (/user/<id>, outside the forum), the id encoded; no id -> null', () => {
+  assert.equal(profilePath('110919263915521106458'), '/user/110919263915521106458')
+  assert.equal(profilePath(117234), '/user/117234')
+  assert.equal(profilePath('a b/c'), '/user/a%20b%2Fc')
+  assert.equal(profilePath(''), null)
+  assert.equal(profilePath(null), null)
+  assert.equal(profilePath(undefined), null)
 })
