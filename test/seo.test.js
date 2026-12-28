@@ -53,14 +53,14 @@ test('threadJsonLd: a DiscussionForumPosting with the thread, its author, dates 
   assert.equal(ld.url, 'https://www.yaasalu.com/racchabanda/t/2/bega-ante-emiti')
   assert.equal(ld.headline, 'బేగా అంటే ఏమిటి?')
   assert.equal(ld.text, 'మా ఊళ్ళో బేగా అంటారు.')
-  assert.deepEqual(ld.author, { '@type': 'Person', name: 'సీత' })
+  assert.deepEqual(ld.author, { '@type': 'Person', name: 'సీత', url: 'https://www.yaasalu.com/user/u1' })
   assert.equal(ld.datePublished, '2026-11-20T10:00:00Z')
   assert.equal(ld.dateModified, '2026-11-20T11:00:00Z')
   assert.equal(ld.inLanguage, 'te')
   assert.deepEqual(ld.interactionStatistic, { '@type': 'InteractionCounter', interactionType: 'https://schema.org/CommentAction', userInteractionCount: 2 })
   assert.deepEqual(ld.comment, [
-    { '@type': 'Comment', text: 'జవాబు 10', author: { '@type': 'Person', name: 'రాము' }, datePublished: '2026-11-21T09:00:00Z' },
-    { '@type': 'Comment', text: 'జవాబు 11', author: { '@type': 'Person', name: 'లక్ష్మి' }, datePublished: '2026-11-21T09:00:00Z' },
+    { '@type': 'Comment', text: 'జవాబు 10', author: { '@type': 'Person', name: 'రాము', url: 'https://www.yaasalu.com/user/u2' }, datePublished: '2026-11-21T09:00:00Z' },
+    { '@type': 'Comment', text: 'జవాబు 11', author: { '@type': 'Person', name: 'లక్ష్మి', url: 'https://www.yaasalu.com/user/u2' }, datePublished: '2026-11-21T09:00:00Z' },
   ])
 })
 
@@ -89,6 +89,18 @@ test('threadJsonLd: a reply with neither text nor photos is left out; no author 
   const ld = threadJsonLd(T(5, { author_name: '' }), [P(13, { body: '  ' }), P(14)])
   assert.deepEqual(ld.comment.map((c) => c.text), ['జవాబు 14'])
   assert.equal('author' in ld, false)
+})
+
+test('threadJsonLd: an author url is their profile on the site (Search Console: author.url), the id encoded', () => {
+  const ld = threadJsonLd(T(6, { author_id: '1078 a/b' }), [P(15, { author_id: 117234 })])
+  assert.equal(ld.author.url, 'https://www.yaasalu.com/user/1078%20a%2Fb')
+  assert.equal(ld.comment[0].author.url, 'https://www.yaasalu.com/user/117234')
+})
+
+test('threadJsonLd: no author id -> the name alone, as before', () => {
+  const ld = threadJsonLd(T(7, { author_id: null }), [P(16, { author_id: '' })])
+  assert.deepEqual(ld.author, { '@type': 'Person', name: 'సీత' })
+  assert.deepEqual(ld.comment[0].author, { '@type': 'Person', name: 'రాము' })
 })
 
 test('jsonLdText: JSON that can sit inside a <script> tag (no "</script>" can end it early)', () => {
