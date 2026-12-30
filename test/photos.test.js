@@ -1,7 +1,7 @@
 // node --test: photo rules (lib/photos.js)
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { cleanPhotos, fitSize, photoBase, PHOTOS_MAX, FULL_PX, THUMB_PX } from '../lib/photos.js'
+import { cleanPhotos, fitSize, photoBase, photoAlt, PHOTOS_MAX, FULL_PX, THUMB_PX } from '../lib/photos.js'
 
 const BASE = 'https://yaasalu-staging.s3.amazonaws.com/forum/'
 const P = (n, extra = {}) => ({ full: `${BASE}2026-11/${'a'.repeat(15)}${n}.jpg`, thumb: `${BASE}2026-11/${'a'.repeat(15)}${n}-t.jpg`, w: 2048, h: 1536, ...extra })
@@ -42,4 +42,11 @@ test('cleanPhotos: refused when it is not ours or not sane', () => {
   ]
   for (const b of bad) assert.equal(cleanPhotos(b, BASE).ok, false, JSON.stringify(b).slice(0, 80))
   assert.equal(cleanPhotos([P(1)], null).ok, false, 'photos off -> refused')
+})
+
+test('photoAlt: the thread title and the photo\'s number (search engines read it; so do screen readers)', () => {
+  assert.equal(photoAlt('రాయలసీమ రుచులు', 0, 1), 'రాయలసీమ రుచులు · ఫోటో')
+  assert.equal(photoAlt('రాయలసీమ రుచులు', 1, 3), 'రాయలసీమ రుచులు · ఫోటో 2')
+  assert.equal(photoAlt('', 0, 2), 'ఫోటో 1')
+  assert.equal(photoAlt(undefined, 0, 1), 'ఫోటో')
 })

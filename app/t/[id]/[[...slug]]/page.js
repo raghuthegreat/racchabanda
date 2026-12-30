@@ -127,7 +127,7 @@ export default async function ThreadPage({ params, searchParams }) {
             </nav>
           )}
           {(!archive || archive.n === 1) && <Bubble kind="thread" threadId={thread.id} id={thread.id} authorId={thread.author_id} authorName={thread.author_name} authorPic={thread.author_pic}
-                  title={thread.title} body={thread.body} photos={thread.photos} mentions={thread.mentions || []}
+                  title={thread.title} photoLabel={thread.title} body={thread.body} photos={thread.photos} mentions={thread.mentions || []}
                   time={`${dayLabel(thread.created_at, now)}, ${clockTime(thread.created_at)}`} edited={!!thread.edited_at}
                   initialStickers={stickers} loggedIn={loggedIn} editable={mayEdit(thread)} deletable={mayDelete(thread, true)}>
             {(thread.word || thread.region || thread.source === 'instagram') && (
@@ -148,7 +148,7 @@ export default async function ThreadPage({ params, searchParams }) {
             ? [<div className="rb-day" key={`d${i}`}><span>{item.label}</span></div>]
             : [item.post.id === firstUnread && <div className="rb-unread-line" id="rb-unread" key="unread"><span>కొత్త మాటలు</span></div>,
                <Bubble key={item.post.id} threadId={thread.id} id={item.post.id} authorId={item.post.author_id} authorName={item.post.author_name} authorPic={item.post.author_pic}
-                      body={item.post.body} photos={item.post.photos} time={item.time} edited={!!item.post.edited_at}
+                      body={item.post.body} photoLabel={thread.title} photos={item.post.photos} time={item.time} edited={!!item.post.edited_at}
                       mine={item.mine} first={item.first} last={item.last} initialStickers={item.post.stickers} loggedIn={loggedIn}
                       editable={mayEdit(item.post)} deletable={mayDelete(item.post, false)} quote={quoteOf(item.post, byId)} mentions={item.post.mentions || []} />]))}
           {newer && (

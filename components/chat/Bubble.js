@@ -19,7 +19,7 @@ import { STICKERS } from '@/lib/stickers'
 // also has a ↩ beside its time that quotes it in the message bar (#66). quote: what this reply answers (lib/quote.js), shown above its text.
 //   first: starts a run from one person (name and avatar show); last: ends it (the bubble's tail)
 export default function Bubble({
-  kind = 'post', threadId, id, authorId, authorName, authorPic, body, title = '', photos, time, edited, mine = false,
+  kind = 'post', threadId, id, authorId, authorName, authorPic, body, title = '', photoLabel = '', photos, time, edited, mine = false,
   first = true, last = true, initialStickers, loggedIn, editable = false, deletable = false, quote = null, mentions = [], children,
 }) {
   const replyTo = useReplyTo()
@@ -101,7 +101,7 @@ export default function Bubble({
           {editing ? <EditForm kind="thread" id={id} title={title} body={body} onDone={() => setEditing(false)} /> : (
             <>
               {body && <PostText text={body} mentions={mentions} />}
-              <PhotoGrid photos={photos} />
+              <PhotoGrid photos={photos} label={photoLabel} />
             </>
           )}
           {children}
@@ -121,7 +121,7 @@ export default function Bubble({
           {editing ? <EditForm kind="post" id={id} body={body} onDone={() => setEditing(false)} /> : (
             <>
               <Quote quote={quote} />
-              <PhotoGrid photos={photos} />
+              <PhotoGrid photos={photos} label={photoLabel} />
               {body && <PostText text={body} mentions={mentions} />}
             </>
           )}
