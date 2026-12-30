@@ -5,12 +5,12 @@ import Bubble from '@/components/chat/Bubble'
 import ChatBar from '@/components/chat/ChatBar'
 import ChatList from '@/components/chat/ChatList'
 import MarkRead from '@/components/chat/MarkRead'
-import ChatScroll, { ToEnd } from '@/components/chat/ChatScroll'
+import ChatScroll, { ToEnd, ToTop } from '@/components/chat/ChatScroll'
 import Live from '@/components/chat/Live'
 import { PendingProvider, PendingReplies } from '@/components/chat/Pending'
 import { ReplyToProvider } from '@/components/chat/ReplyTo'
 import { quoteOf } from '@/lib/quote'
-import { getThread, listThreads, parseId, threadView } from '@/lib/forum'
+import { getThread, listThreads, parseId, threadView, WINDOW } from '@/lib/forum'
 import { readDb, writeDb, livePublic } from '@/lib/db'
 import { unreadCounts } from '@/lib/reads'
 import { currentMe } from '@/lib/me'
@@ -27,17 +27,19 @@ import { threadJsonLd, jsonLdText, threadPageMeta } from '@/lib/seo'
 // the message bar at the bottom). Desktop: the chat list on the left, the conversation on the
 // right, inside the site's header (app/forum.css .rb-chat-page).
 // A long thread comes in parts (#73, lib/forum.js threadView): the newest replies, ?from=<id>
-// when older ones are loaded (components/chat/ChatScroll.js), and ?page=N, fixed blocks of
+// when older ones are loaded (components/chat/ChatScroll.js), ?head=N reading from the top (the
+// ↑, then 50 more as you scroll down), and ?page=N, fixed blocks of
 // replies from the start for search engines and browsers without JavaScript (the "older" link).
 
 // One load per request and view, shared by the metadata and the page (React cache); null = no thread
-const loadThread = cache(async (id, from, page) => {
+const loadThread = cache(async (id, from, page, head) => {
   const tid = parseId(id)
   if (!tid) return null
   const me = await currentMe()
-  return getThread(readDb(), tid, me.user?.id, threadView({ from, page }))
+  return getThread(readDb(), tid, me.user?.id, threadView({ from, page, head }))
 })
-const viewOf = (q) => [typeof q.from === 'string' ? q.from : null, typeof q.page === 'string' ? q.page : null]
+const one = (v) => (typeof v === 'string' ? v : null)
+const viewOf = (q) => [one(q.from), one(q.page), one(q.head)]
 
 function decoded(segments) {
   try { return (segments || []).map((s) => decodeURIComponent(s)).join('/') } catch (e) { return '' }
@@ -46,13 +48,13 @@ function decoded(segments) {
 // A missing thread gets no metadata here; the page itself answers 404 (calling notFound() in
 // both made Next.js send the 404 page's body only as script data)
 export async function generateMetadata({ params, searchParams }) {
-  const [from, page] = viewOf(await searchParams)
-  const data = await loadThread((await params).id, from, page)
+  const [from, page, head] = viewOf(await searchParams)
+  const data = await loadThread((await params).id, from, page, head)
   if (!data) return {}
   const { thread } = data
   const path = `/racchabanda${threadPath(thread)}`
   const image = { url: threadImageUrl(thread), width: 1200, height: 630, alt: thread.title }
-  const meta = threadPageMeta(thread, threadView({ from, page }))
+  const meta = threadPageMeta(thread, threadView({ from, page, head }))
   return {
     title: meta.title,
     description: (thread.body || thread.title).replace(/\s+/g, ' ').slice(0, 160),
@@ -66,12 +68,12 @@ export async function generateMetadata({ params, searchParams }) {
 
 export default async function ThreadPage({ params, searchParams }) {
   const { id, slug } = await params
-  const [from, pageParam] = viewOf(await searchParams)
-  const view = threadView({ from, page: pageParam })
+  const [from, pageParam, head] = viewOf(await searchParams)
+  const view = threadView({ from, page: pageParam, head })
   const me = await currentMe()
   const meId = me.user?.id || null
   // The thread and the desktop's left-pane list are asked for together
-  let [data, list] = await Promise.all([loadThread(id, from, pageParam), listThreads(readDb(), {}, meId)])
+  let [data, list] = await Promise.all([loadThread(id, from, pageParam, head), listThreads(readDb(), {}, meId)])
   if (!data) notFound()
   const { thread } = data
   const want = threadPath(thread)
@@ -91,7 +93,7 @@ export default async function ThreadPage({ params, searchParams }) {
   if (view.kind === 'latest' && firstUnread && !data.posts.some((p) => p.id === firstUnread)) {
     data = (await getThread(readDb(), thread.id, meId, { kind: 'from', fromId: firstUnread })) || data
   }
-  const { stickers, posts, older, quoted, people } = data
+  const { stickers, posts, older, newer, quoted, people } = data
   const base = `/racchabanda${want}`
   // What lib/write.js would allow (the routes check again)
   const age = (row) => now - new Date(row.created_at)
@@ -117,6 +119,7 @@ export default async function ThreadPage({ params, searchParams }) {
       <section className="rb-chat" aria-label={thread.title}>
         <ChatBar thread={thread} replies={thread.reply_count || 0} people={people.length} />
         <div className="rb-chat-scroll">
+          {!archive && <ToTop />}
           {archive && archive.n > 1 && (
             <nav className="rb-pages" aria-label="పేజీలు">
               <a href={`${base}?page=${archive.n - 1}`} rel="prev">← పాత మాటలు</a>
@@ -149,6 +152,11 @@ export default async function ThreadPage({ params, searchParams }) {
                       body={item.post.body} photos={item.post.photos} time={item.time} edited={!!item.post.edited_at}
                       mine={item.mine} first={item.first} last={item.last} initialStickers={item.post.stickers} loggedIn={loggedIn}
                       editable={mayEdit(item.post)} deletable={mayDelete(item.post, false)} quote={quoteOf(item.post, byId)} mentions={item.post.mentions || []} />]))}
+          {newer && (
+            <a className="rb-older" id="rb-newer" href={`${base}?page=${newer.page}`} data-head={newer.head}>
+              తర్వాతి మాటలు చూడండి ({newer.count})
+            </a>
+          )}
           {posts.length === 0 && !archive && <p className="rb-chat-empty">ఇంకా ఎవరూ జవాబు చెప్పలేదు. మొదటి మాట మీదే!</p>}
           {archive && (
             <nav className="rb-pages" aria-label="పేజీలు">
@@ -158,13 +166,14 @@ export default async function ThreadPage({ params, searchParams }) {
             </nav>
           )}
           <PendingReplies knownIds={posts.map((p) => p.id)} />
-          {!archive && <ToEnd />}
+          {!archive && <ToEnd always={!!newer} />}
           <div id="rb-chat-end" />
         </div>
         {archive ? null : <>
         <ReplyBox threadId={thread.id} loggedIn={loggedIn} photosOn={!!photoBase()} />
         {loggedIn && <MarkRead threadId={thread.id} firstUnread={firstUnread} />}
-        <ChatScroll fromId={posts.length && older ? posts[0].id : null} openAtEnd={!firstUnread} />
+        <ChatScroll fromId={posts.length && older ? posts[0].id : null} startLoaded={!older} head={newer ? view.count : null}
+                    size={WINDOW} openAtEnd={!firstUnread && view.kind !== 'head'} />
         {livePublic() && <Live {...livePublic()} threadId={thread.id} meId={meId}
                                postIds={posts.map((p) => p.id)} lastPostId={posts.at(-1)?.id ?? null} />}
         </>}

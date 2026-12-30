@@ -256,6 +256,9 @@ textarea.rb-input { resize: vertical; line-height: 1.6; }
              display: flex; align-items: center; justify-content: center; cursor: pointer;
              background: var(--brand-surface); color: var(--brand-muted); border: 1px solid var(--brand-line);
              box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12); }
+/* The ↑, the same round button floating at the top of the conversation */
+.rb-to-top-dock { position: sticky; top: 0; height: 0; align-self: flex-end; z-index: 2; }
+.rb-to-top { top: 0.5rem; bottom: auto; }
 #rb-to-top { all: unset; display: block; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
 #rb-to-top:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 @media (hover: hover) { .rb-to-end:hover { color: var(--brand-ink); } }
