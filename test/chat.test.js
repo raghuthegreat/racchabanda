@@ -1,7 +1,7 @@
 // node --test: the chat view's logic (lib/chat.js): grouping, day separators, times in IST
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { chatItems, dayLabel, clockTime, listTime, lastLine } from '../lib/chat.js'
+import { chatItems, dayLabel, clockTime, listTime, lastLine, replyCountLabel, farFromEnd } from '../lib/chat.js'
 
 // 2026-11-23 10:00 IST = 04:30 UTC
 const NOW = new Date('2026-11-23T04:30:00Z')
@@ -62,4 +62,19 @@ test('lastLine: "name: newest words"; no replies yet -> the starter and the open
   assert.equal(lastLine({ reply_count: 0, author_name: 'సీత', body: '  మా ఊర్లో\n బేగా అంటే ' }), 'సీత: మా ఊర్లో బేగా అంటే')
   assert.equal(lastLine({ reply_count: 0, author_name: 'సీత', body: '' }), 'సీత చర్చ మొదలుపెట్టారు')
   assert.equal(lastLine({ reply_count: 2, last_author_name: '', last_snippet: '' }), '')
+})
+
+test('replyCountLabel: the chat bar counts replies, like the word pages (#73)', () => {
+  assert.equal(replyCountLabel(113), '113 జవాబులు')
+  assert.equal(replyCountLabel(1), '1 జవాబు')
+  assert.equal(replyCountLabel(0), '0 జవాబులు')
+  assert.equal(replyCountLabel(undefined), '0 జవాబులు')
+})
+
+test('farFromEnd: the ↓ button shows once the reader is more than a screen above the newest', () => {
+  // scrollHeight, scrollTop, clientHeight
+  assert.equal(farFromEnd(5000, 4400, 600), false)   // at the end
+  assert.equal(farFromEnd(5000, 3900, 600), false)   // 500 px up, less than a screen
+  assert.equal(farFromEnd(5000, 3700, 600), true)    // 700 px up
+  assert.equal(farFromEnd(500, 0, 600), false)       // nothing to scroll
 })
