@@ -139,6 +139,14 @@ textarea.rb-input { resize: vertical; line-height: 1.6; }
 .rb-reply-foot .rb-btn, .rb-form-foot .rb-btn { margin-left: auto; }
 .rb-reply-note { font-size: 0.85rem; color: var(--brand-muted); }
 .rb-form { display: flex; flex-direction: column; gap: 0.45rem; margin-top: 0.6rem; }
+
+/* A photo dragged over the new-thread form or the message bar (PhotoPicker.js): a dashed leaf-green
+   frame with a soft wash and the hint; it doesn't take the drop itself (pointer-events: none) */
+.rb-form.rb-drop-on, .rb-composer.rb-drop-on { position: relative; }
+.rb-drop-on::after { content: 'ఫోటోని ఇక్కడ వదలండి'; position: absolute; inset: 4px; z-index: 5; pointer-events: none;
+                     display: flex; align-items: center; justify-content: center;
+                     border: 2px dashed var(--brand-leaf); border-radius: 12px;
+                     background: rgba(238, 241, 230, 0.92); color: var(--brand-leaf-dark); font-weight: 700; font-size: 0.95rem; }
 .rb-form label { font-weight: 700; margin-top: 0.6rem; }
 .rb-form-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
 .rb-form-row > div { display: flex; flex-direction: column; gap: 0.45rem; }
