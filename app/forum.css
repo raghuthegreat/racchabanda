@@ -249,19 +249,23 @@ textarea.rb-input { resize: vertical; line-height: 1.6; }
 .rb-topic .rb-text { font-size: 1rem; line-height: 1.65; }
 
 /* Day separators */
-/* The ↓ to the newest message, floating above the message bar (ChatScroll.js ToEnd); the chat
-   bar's title is a button that goes up to the opening post */
-.rb-to-end-dock { position: sticky; bottom: 0; height: 0; align-self: flex-end; z-index: 2; }
-.rb-to-end { position: absolute; right: 0.25rem; bottom: 0.75rem; width: 40px; height: 40px; border-radius: 50%;
-             display: flex; align-items: center; justify-content: center; cursor: pointer;
-             background: var(--brand-surface); color: var(--brand-muted); border: 1px solid var(--brand-line);
-             box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12); }
-/* The ↑, the same round button floating at the top of the conversation */
-.rb-to-top-dock { position: sticky; top: 0; height: 0; align-self: flex-end; z-index: 2; }
-.rb-to-top { top: 0.5rem; bottom: auto; }
+/* The ↑ and ↓ (ChatScroll.js Arrows): one above the other at the bottom right, floating above the
+   message bar; each keeps its slot, fading in and out. The chat bar's title is a button that goes
+   up to the opening post. */
+.rb-arrows-dock { position: sticky; bottom: 0; height: 0; align-self: flex-end; z-index: 2; }
+.rb-arrows { position: absolute; right: 0.25rem; bottom: 0.75rem; display: flex; flex-direction: column; gap: 0.5rem; }
+.rb-arrow { width: 40px; height: 40px; padding: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+            background: var(--brand-surface); color: var(--brand-muted); border: 1px solid var(--brand-line); cursor: pointer;
+            box-shadow: 0 1px 2px rgba(29, 31, 28, 0.08), 0 4px 12px rgba(29, 31, 28, 0.12);
+            opacity: 0; transform: translateY(6px) scale(0.92); pointer-events: none;
+            transition: opacity 0.18s ease, transform 0.18s ease, color 0.15s ease, background-color 0.15s ease; }
+.rb-arrow-on { opacity: 1; transform: none; pointer-events: auto; }
+.rb-arrow:active { transform: scale(0.94); }
+.rb-arrow:focus-visible { outline: 2px solid var(--brand-leaf); outline-offset: 2px; }
+@media (hover: hover) { .rb-arrow-on:hover { color: var(--brand-leaf); background: var(--brand-leaf-soft); border-color: var(--brand-leaf-soft); } }
+@media (prefers-reduced-motion: reduce) { .rb-arrow { transition: none; transform: none; } }
 #rb-to-top { all: unset; display: block; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
 #rb-to-top:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
-@media (hover: hover) { .rb-to-end:hover { color: var(--brand-ink); } }
 
 /* A long thread in parts (#73): the link to older replies, and an archive page's page links */
 .rb-older { align-self: center; margin: 0.5rem 0; padding: 0.3rem 0.9rem; border: 1px solid var(--brand-line); border-radius: 999px;
