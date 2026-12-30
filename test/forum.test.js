@@ -6,7 +6,7 @@ import { listThreads, getThread, parseId, PAGE_SIZE } from '../lib/forum.js'
 
 function fakeDb(answers) {
   const queries = []
-  const events = []   // "ask <table>" when a query is built, "wait <table>" when it is awaited
+  const events = []   // "ask <table>" when a query is built, "wait <table>" when it is sent
   return {
     queries,
     events,
@@ -17,10 +17,10 @@ function fakeDb(answers) {
       const builder = new Proxy({}, {
         get(_, name) {
           if (name === 'then') {
-            events.push(`wait ${table}`)
             const a = answers[table]
             const out = typeof a === 'function' ? a(q) : a
-            return (resolve) => resolve(out || { data: [], error: null })
+            // "wait" when the request is sent: then() is called, a moment after `await` looks it up
+            return (resolve) => { events.push(`wait ${table}`); resolve(out || { data: [], error: null }) }
           }
           return (...args) => { q.calls.push([name, ...args]); return builder }
         },

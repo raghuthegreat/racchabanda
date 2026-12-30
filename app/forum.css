@@ -249,6 +249,13 @@ textarea.rb-input { resize: vertical; line-height: 1.6; }
 .rb-topic .rb-text { font-size: 1rem; line-height: 1.65; }
 
 /* Day separators */
+/* A long thread in parts (#73): the link to older replies, and an archive page's page links */
+.rb-older { align-self: center; margin: 0.5rem 0; padding: 0.3rem 0.9rem; border: 1px solid var(--brand-line); border-radius: 999px;
+            background: var(--brand-surface); color: var(--brand-muted); font-size: 0.82rem; font-weight: 600; text-decoration: none; }
+.rb-older-loading { opacity: 0.55; pointer-events: none; }
+.rb-pages { display: flex; justify-content: center; align-items: center; gap: 1rem; margin: 0.75rem 0; font-size: 0.85rem; }
+.rb-pages span { color: var(--brand-muted); }
+@media (hover: hover) { .rb-older:hover { color: var(--brand-ink); border-color: currentColor; } }
 .rb-day { display: flex; justify-content: center; margin: 0.6rem 0 0.25rem; }
 .rb-day span { background: #e9e5dc; color: var(--brand-muted); font-size: 0.76rem; font-weight: 600; border-radius: 999px; padding: 0.1rem 0.75rem; }
 
