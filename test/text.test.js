@@ -1,7 +1,7 @@
 // node --test: thread links, the title/body rules and Telugu "time ago" (lib/text.js)
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { slugify, threadPath, profilePath, cleanTitle, cleanBody, timeAgo, TITLE_MAX, BODY_MAX } from '../lib/text.js'
+import { slugify, threadPath, profilePath, contactPath, cleanTitle, cleanBody, timeAgo, TITLE_MAX, BODY_MAX } from '../lib/text.js'
 
 test('slugify writes Telugu in English letters (lib/roman.js) and joins the words with -', () => {
   assert.equal(slugify('"బొక్క" అంటే మా ఊర్లో రంధ్రం కాదు, తిట్టు!'), 'bokka-ante-ma-urlo-randhram-kadu')
@@ -79,4 +79,12 @@ test('profilePath: the site page of a person (/user/<id>, outside the forum), th
   assert.equal(profilePath(''), null)
   assert.equal(profilePath(null), null)
   assert.equal(profilePath(undefined), null)
+})
+
+test('contactPath: the site\'s contact page, saying which forum page the visitor was on', () => {
+  assert.equal(contactPath('/t/5/rayalasima-ruchulu'), '/sampradinchandi?from=%2Fracchabanda%2Ft%2F5%2Frayalasima-ruchulu')
+  assert.equal(contactPath('/'), '/sampradinchandi?from=%2Fracchabanda')
+  assert.equal(contactPath(''), '/sampradinchandi?from=%2Fracchabanda')
+  assert.equal(contactPath(null), '/sampradinchandi?from=%2Fracchabanda')
+  assert.equal(contactPath('/t/9/బేగా'), '/sampradinchandi?from=%2Fracchabanda%2Ft%2F9%2F%E0%B0%AC%E0%B1%87%E0%B0%97%E0%B0%BE')
 })
