@@ -1,7 +1,7 @@
 // node --test: the chat view's logic (lib/chat.js): grouping, day separators, times in IST
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { chatItems, dayLabel, clockTime, listTime, lastLine, replyCountLabel, farFromEnd } from '../lib/chat.js'
+import { chatItems, dayLabel, clockTime, listTime, lastLine, replyCountLabel, farFromEnd, farFromTop } from '../lib/chat.js'
 
 // 2026-11-23 10:00 IST = 04:30 UTC
 const NOW = new Date('2026-11-23T04:30:00Z')
@@ -77,4 +77,11 @@ test('farFromEnd: the ↓ button shows once the reader is more than a screen abo
   assert.equal(farFromEnd(5000, 3900, 600), false)   // 500 px up, less than a screen
   assert.equal(farFromEnd(5000, 3700, 600), true)    // 700 px up
   assert.equal(farFromEnd(500, 0, 600), false)       // nothing to scroll
+})
+
+test('farFromTop: the ↑ button shows once the reader is more than a screen below the top', () => {
+  // scrollTop, clientHeight
+  assert.equal(farFromTop(0, 600), false)
+  assert.equal(farFromTop(500, 600), false)
+  assert.equal(farFromTop(700, 600), true)
 })

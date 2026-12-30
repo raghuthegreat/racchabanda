@@ -183,3 +183,36 @@ test('threadPageMeta: the thread is canonical; ?from is for people only; ?page=N
   assert.deepEqual(threadPageMeta(t, { kind: 'page', page: 2 }),
     { canonical: '/racchabanda/t/5/rayalasima-ruchulu?page=2', title: 'రాయలసీమ రుచులు · పేజీ 2 · రచ్చబండ' })
 })
+
+test('threadView: ?head=N, the first N replies (reading from the top); ?page beats it, it beats ?from', () => {
+  assert.deepEqual(threadView({ head: '50' }), { kind: 'head', count: 50 })
+  assert.deepEqual(threadView({ head: '50', page: '2' }), { kind: 'page', page: 2 })
+  assert.deepEqual(threadView({ head: '50', from: '64' }), { kind: 'head', count: 50 })
+  for (const bad of [{ head: '0' }, { head: 'x' }, { head: ['50', '100'] }]) assert.deepEqual(threadView(bad), { kind: 'latest' })
+})
+
+test('head: the first 50 from the start; the newer ones: how many, the next ?head, their archive page', async () => {
+  const out = await getThread(thread(120), 5, null, { kind: 'head', count: 50 })
+  assert.deepEqual(ids(out), span(1, 50))
+  assert.deepEqual(out.newer, { count: 70, head: 100, page: 2 })
+  assert.equal(out.older, null)
+  const more = await getThread(thread(120), 5, null, { kind: 'head', count: 100 })
+  assert.deepEqual(ids(more), span(1, 100))
+  assert.deepEqual(more.newer, { count: 20, head: 150, page: 3 })
+})
+
+test('head: reaching the newest is the whole thread, nothing newer', async () => {
+  const out = await getThread(thread(120), 5, null, { kind: 'head', count: 150 })
+  assert.deepEqual(ids(out), span(1, 120))
+  assert.equal(out.newer, null)
+  assert.equal((await getThread(thread(120), 5, null, { kind: 'latest' })).newer, null)
+})
+
+test('head: past 1,000 replies, all of the first N', async () => {
+  assert.equal((await getThread(thread(2500), 5, null, { kind: 'head', count: 1500 })).posts.length, 1500)
+})
+
+test('threadPageMeta: ?head is for people only, like ?from', () => {
+  assert.deepEqual(threadPageMeta({ id: 5, title: 'రాయలసీమ రుచులు' }, { kind: 'head', count: 50 }),
+    { canonical: '/racchabanda/t/5/rayalasima-ruchulu', title: 'రాయలసీమ రుచులు · రచ్చబండ', robots: { index: false, follow: true } })
+})

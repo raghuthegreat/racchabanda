@@ -82,7 +82,8 @@ export default function ReplyBox({ threadId, loggedIn, photosOn = false }) {
     const sentQuote = quote
     const sentMentions = mention.forText(body)
     const tmp = `p${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
-    const toEnd = () => document.getElementById('rb-chat-end')?.scrollIntoView({ behavior: 'smooth', block: 'end' })
+    // To the newest (ChatScroll.js: from a ?head view reading from the top, back to the newest view)
+    const toEnd = () => window.dispatchEvent(new Event('rb-go-end'))
     box.current.value = ''
     grow()
     setPhotos([])
