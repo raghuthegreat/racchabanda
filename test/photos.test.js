@@ -1,7 +1,7 @@
 // node --test: photo rules (lib/photos.js)
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { cleanPhotos, fitSize, photoBase, photoAlt, PHOTOS_MAX, FULL_PX, THUMB_PX } from '../lib/photos.js'
+import { cleanPhotos, fitSize, photoBase, photoAlt, imageFiles, PHOTOS_MAX, FULL_PX, THUMB_PX } from '../lib/photos.js'
 
 const BASE = 'https://yaasalu-staging.s3.amazonaws.com/forum/'
 const P = (n, extra = {}) => ({ full: `${BASE}2026-11/${'a'.repeat(15)}${n}.jpg`, thumb: `${BASE}2026-11/${'a'.repeat(15)}${n}-t.jpg`, w: 2048, h: 1536, ...extra })
@@ -49,4 +49,16 @@ test('photoAlt: the thread title and the photo\'s number (search engines read it
   assert.equal(photoAlt('రాయలసీమ రుచులు', 1, 3), 'రాయలసీమ రుచులు · ఫోటో 2')
   assert.equal(photoAlt('', 0, 2), 'ఫోటో 1')
   assert.equal(photoAlt(undefined, 0, 1), 'ఫోటో')
+})
+
+test('imageFiles: a drop or paste keeps the images, at most the free slots, and says what it left out', () => {
+  const img = (n, type = 'image/jpeg') => ({ name: `${n}.jpg`, type })
+  const doc = { name: 'a.pdf', type: 'application/pdf' }
+  assert.deepEqual(imageFiles([img(1), img(2, 'image/png')], 4), { files: [img(1), img(2, 'image/png')], error: '' })
+  assert.deepEqual(imageFiles([doc], 4), { files: [], error: 'ఫోటోలు మాత్రమే' })
+  assert.deepEqual(imageFiles([img(1), doc], 4), { files: [img(1)], error: 'ఫోటోలు మాత్రమే' })
+  assert.deepEqual(imageFiles([img(1), img(2), img(3)], 2), { files: [img(1), img(2)], error: `${PHOTOS_MAX} ఫోటోల వరకే` })
+  assert.deepEqual(imageFiles([img(1)], 0), { files: [], error: `${PHOTOS_MAX} ఫోటోల వరకే` })
+  assert.deepEqual(imageFiles([], 4), { files: [], error: '' })
+  assert.deepEqual(imageFiles(null, 4), { files: [], error: '' })
 })
