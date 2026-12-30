@@ -2,7 +2,7 @@
 // (app/sitemap.js) and a thread page's structured data (JSON-LD DiscussionForumPosting)
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { sitemapEntries, threadJsonLd, jsonLdText, SITE } from '../lib/seo.js'
+import { sitemapEntries, threadJsonLd, jsonLdText, threadPageMeta, isThin, THIN_CHARS, SITE } from '../lib/seo.js'
 import { sitemapThreads, SITEMAP_MAX } from '../lib/forum.js'
 
 const T = (id, extra = {}) => ({ id, title: 'బేగా అంటే ఏమిటి?', body: 'మా ఊళ్ళో బేగా అంటారు.', word: 'బేగ', region: null,
@@ -16,7 +16,7 @@ test('SITE: the forum lives at www.yaasalu.com/racchabanda', () => {
 })
 
 test('sitemapEntries: the front page, then every thread at its own slug address, with its last activity', () => {
-  const out = sitemapEntries([T(2, { last_activity_at: '2026-12-01T08:00:00Z' }), T(1, { title: '🙂', last_activity_at: '2026-11-21T10:00:00Z' })])
+  const out = sitemapEntries([T(2, { reply_count: 1, last_activity_at: '2026-12-01T08:00:00Z' }), T(1, { title: '🙂', reply_count: 3, last_activity_at: '2026-11-21T10:00:00Z' })])
   assert.deepEqual(out, [
     { url: 'https://www.yaasalu.com/racchabanda', lastModified: '2026-12-01T08:00:00Z' },
     { url: 'https://www.yaasalu.com/racchabanda/t/2/bega-ante-emiti', lastModified: '2026-12-01T08:00:00Z' },
@@ -28,7 +28,7 @@ test('sitemapEntries: no threads -> only the front page, without a date', () => 
   assert.deepEqual(sitemapEntries([]), [{ url: 'https://www.yaasalu.com/racchabanda' }])
 })
 
-test('sitemapThreads: id, title and last activity of every thread, newest first, at most SITEMAP_MAX', async () => {
+test('sitemapThreads: id, title, last activity, replies and opening post of every thread (for thin ones), newest first, at most SITEMAP_MAX', async () => {
   const calls = []
   const builder = new Proxy({}, {
     get(_, name) {
@@ -40,7 +40,7 @@ test('sitemapThreads: id, title and last activity of every thread, newest first,
   const out = await sitemapThreads(db)
   assert.deepEqual(out.map((t) => t.id), [2, 1])
   assert.deepEqual(calls[0], ['from', 'threads'])
-  assert.deepEqual(calls.find((c) => c[0] === 'select'), ['select', 'id,title,last_activity_at'])
+  assert.deepEqual(calls.find((c) => c[0] === 'select'), ['select', 'id,title,last_activity_at,reply_count,body'])
   assert.deepEqual(calls.find((c) => c[0] === 'order'), ['order', 'last_activity_at', { ascending: false }])
   assert.deepEqual(calls.find((c) => c[0] === 'range'), ['range', 0, SITEMAP_MAX - 1])
   assert.ok(SITEMAP_MAX >= 1000)
@@ -107,4 +107,24 @@ test('jsonLdText: JSON that can sit inside a <script> tag (no "</script>" can en
   const text = jsonLdText({ text: '</script><script>alert(1)</script> & <!--' })
   assert.equal(text.includes('<'), false)
   assert.deepEqual(JSON.parse(text), { text: '</script><script>alert(1)</script> & <!--' })
+})
+
+test('isThin: no replies and an opening post under THIN_CHARS characters (spaces at the ends not counted)', () => {
+  assert.equal(THIN_CHARS, 300)
+  assert.equal(isThin(T(1, { title: 'పలేమరికి అంటే ఏమిటి ?', body: 'పలేమరికి అంటే అర్ధం తెలుసా' })), true)
+  assert.equal(isThin(T(1, { body: '' })), true)
+  assert.equal(isThin(T(1, { body: null })), true)
+  assert.equal(isThin(T(1, { body: `  ${'అ'.repeat(299)}  ` })), true)
+  assert.equal(isThin(T(1, { body: 'అ'.repeat(300) })), false)
+  assert.equal(isThin(T(1, { reply_count: 1 })), false)
+})
+
+test('sitemapEntries: a thin thread is left out until it is answered', () => {
+  const out = sitemapEntries([T(2, { reply_count: 1 }), T(1)])
+  assert.deepEqual(out.map((e) => e.url), ['https://www.yaasalu.com/racchabanda', 'https://www.yaasalu.com/racchabanda/t/2/bega-ante-emiti'])
+})
+
+test('threadPageMeta: a thin thread is noindex, follow (people still see it); answered, it is indexed', () => {
+  assert.deepEqual(threadPageMeta(T(1), { kind: 'latest' }).robots, { index: false, follow: true })
+  assert.equal(threadPageMeta(T(1, { reply_count: 1 }), { kind: 'latest' }).robots, undefined)
 })

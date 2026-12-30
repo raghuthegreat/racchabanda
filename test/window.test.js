@@ -176,7 +176,7 @@ test('stickers: on the opening post and the loaded replies', async () => {
 })
 
 test('threadPageMeta: the thread is canonical; ?from is for people only; ?page=N is its own page', () => {
-  const t = { id: 5, title: 'రాయలసీమ రుచులు' }
+  const t = { id: 5, title: 'రాయలసీమ రుచులు', reply_count: 113 }   // answered: not thin (lib/seo.js isThin)
   assert.deepEqual(threadPageMeta(t, { kind: 'latest' }), { canonical: '/racchabanda/t/5/rayalasima-ruchulu', title: 'రాయలసీమ రుచులు · రచ్చబండ' })
   assert.deepEqual(threadPageMeta(t, { kind: 'from', fromId: 64 }),
     { canonical: '/racchabanda/t/5/rayalasima-ruchulu', title: 'రాయలసీమ రుచులు · రచ్చబండ', robots: { index: false, follow: true } })
