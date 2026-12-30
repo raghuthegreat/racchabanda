@@ -17,10 +17,10 @@ import { farFromEnd, farFromTop } from '@/lib/chat'
 //   - a tap on the title in the chat bar (#rb-to-top) goes up to the opening post, without
 //     loading older replies on the way (they'd push it off the screen); scrolling down again
 //     or the link itself loads them as before
-//   - the ↑ (ToTop, event "rb-go-top"): reading from the top. When the start isn't loaded, the
+//   - the ↑ (Arrows, event "rb-go-top"): reading from the top. When the start isn't loaded, the
 //     server draws ?head=<size>, the opening post and the first replies; the "తర్వాతి మాటలు"
 //     link at their end (#rb-newer) loads the next ones the same way, on a tap or when near
-//   - the ↓ (ToEnd) and sending a reply (ReplyBox.js), event "rb-go-end": to the newest; from a
+//   - the ↓ (Arrows) and sending a reply (ReplyBox.js), event "rb-go-end": to the newest; from a
 //     ?head view, that is the newest view again, opened at the bottom
 // fromId: the first loaded reply when older ones exist, else null; startLoaded: the first reply
 // is on the page; head: the ?head count while newer replies exist, else null; size: how many a
@@ -169,33 +169,29 @@ const topTest = (el) => farFromTop(el.scrollTop, el.clientHeight)
 const DOWN = 'M6 9l6 6 6-6'
 const UP = 'M6 15l6-6 6 6'
 
-function Arrow({ show, className, label, path, event }) {
-  return show && (
-    <button type="button" className={className} aria-label={label} onClick={() => window.dispatchEvent(new Event(event))}>
+// One arrow; hidden ones stay in their slot (faded out, not tappable), so the other never moves
+function Arrow({ show, label, path, event }) {
+  return (
+    <button type="button" className={`rb-arrow${show ? ' rb-arrow-on' : ''}`} aria-label={label} aria-hidden={!show}
+            tabIndex={show ? 0 : -1} onClick={() => window.dispatchEvent(new Event(event))}>
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={path}></path></svg>
     </button>
   )
 }
 
-// The ↓: sits at the end of the conversation (sticky, so it floats at the bottom of the
-// scrolling area, above the message bar) and shows when the reader is a screen or more up.
-// In a ?head view (reading from the top) it shows always: the newest aren't on the page.
-export function ToEnd({ always = false }) {
-  const show = useShown(endTest)
+// The ↑ and ↓, one above the other at the bottom right of the conversation, above the message
+// bar (sticky at the end of the scrolling area). ↓ shows when the reader is a screen or more
+// above the newest, and always in a ?head view (always: the newest aren't on the page); ↑ when
+// they are a screen or more below the top. ChatScroll does the rest (events rb-go-top / rb-go-end).
+export function Arrows({ always = false }) {
+  const up = useShown(topTest)
+  const down = useShown(endTest)
   return (
-    <div className="rb-to-end-dock">
-      <Arrow show={show || always} className="rb-to-end" label="తాజా మాటలకు" path={DOWN} event="rb-go-end" />
-    </div>
-  )
-}
-
-// The ↑: sits at the start of the conversation (sticky, floating at the top of the scrolling
-// area) and shows when the reader is a screen or more down; ChatScroll does the rest
-export function ToTop() {
-  const show = useShown(topTest)
-  return (
-    <div className="rb-to-top-dock">
-      <Arrow show={show} className="rb-to-end rb-to-top" label="మొదటి నుండి" path={UP} event="rb-go-top" />
+    <div className="rb-arrows-dock">
+      <div className="rb-arrows">
+        <Arrow show={up} label="మొదటి నుండి" path={UP} event="rb-go-top" />
+        <Arrow show={down || always} label="తాజా మాటలకు" path={DOWN} event="rb-go-end" />
+      </div>
     </div>
   )
 }

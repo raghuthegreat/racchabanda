@@ -5,7 +5,7 @@ import Bubble from '@/components/chat/Bubble'
 import ChatBar from '@/components/chat/ChatBar'
 import ChatList from '@/components/chat/ChatList'
 import MarkRead from '@/components/chat/MarkRead'
-import ChatScroll, { ToEnd, ToTop } from '@/components/chat/ChatScroll'
+import ChatScroll, { Arrows } from '@/components/chat/ChatScroll'
 import Live from '@/components/chat/Live'
 import { PendingProvider, PendingReplies } from '@/components/chat/Pending'
 import { ReplyToProvider } from '@/components/chat/ReplyTo'
@@ -119,7 +119,6 @@ export default async function ThreadPage({ params, searchParams }) {
       <section className="rb-chat" aria-label={thread.title}>
         <ChatBar thread={thread} replies={thread.reply_count || 0} people={people.length} />
         <div className="rb-chat-scroll">
-          {!archive && <ToTop />}
           {archive && archive.n > 1 && (
             <nav className="rb-pages" aria-label="పేజీలు">
               <a href={`${base}?page=${archive.n - 1}`} rel="prev">← పాత మాటలు</a>
@@ -166,7 +165,7 @@ export default async function ThreadPage({ params, searchParams }) {
             </nav>
           )}
           <PendingReplies knownIds={posts.map((p) => p.id)} />
-          {!archive && <ToEnd always={!!newer} />}
+          {!archive && <Arrows always={!!newer} />}
           <div id="rb-chat-end" />
         </div>
         {archive ? null : <>
