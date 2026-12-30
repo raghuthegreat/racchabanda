@@ -1,13 +1,14 @@
 'use client'
 
 // The quote above a reply that answers another one (#66): the quoted writer and opening words,
-// or "ఈ సందేశం తొలగించబడింది". A tap scrolls to the quoted reply and lights it up briefly.
+// or "ఈ సందేశం తొలగించబడింది". A tap scrolls to the quoted reply and lights it up briefly; one
+// not loaded yet (a long thread, #73) is loaded first (ChatScroll.js, event "rb-load-to").
 // In the message bar (bar), the same with ✕ to stop answering.
 const FLASH_MS = 1600
 
 export function jumpTo(id) {
   const el = document.getElementById(`post-${id}`)
-  if (!el) return
+  if (!el) { window.dispatchEvent(new CustomEvent('rb-load-to', { detail: id })); return }
   el.scrollIntoView({ behavior: 'smooth', block: 'center' })
   el.classList.remove('rb-msg-flash')
   void el.offsetWidth   // restart the light-up if tapped twice
